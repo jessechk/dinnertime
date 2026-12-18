@@ -1,0 +1,30 @@
+# Rescued Mealime content: private, large, not ours to publish
+archive/
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.p8
+*.mobileprovision
+
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+
+# Web
+node_modules/
+dist/
+
+# Android
+.gradle/
+build/
+local.properties
+
+# Third-party recipe export (Mealime via Recipe Keeper), large and copyrighted
+RecipeKeeper_*/
+
+# Proof-of-concept sample recipes and photos (Mealime content, built by tools/poc/build_sample.py)
+apps/ios/Dinnertime/SampleData/

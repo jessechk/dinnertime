@@ -1,0 +1,393 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Dinnertime catalogue recipe, version 1",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema_version",
+  "id",
+  "name",
+  "category",
+  "category_source",
+  "base_servings",
+  "unit_system",
+  "amounts_quality",
+  "time_minutes",
+  "ingredients",
+  "steps",
+  "cookware",
+  "nutrition",
+  "photo",
+  "source",
+  "mealime"
+ ],
+ "properties": {
+  "schema_version": {
+   "const": 1
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "category": {
+   "enum": [
+    "Dinner",
+    "Simple"
+   ]
+  },
+  "category_source": {
+   "enum": [
+    "mealime",
+    "limeaid",
+    "inferred"
+   ]
+  },
+  "description": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "cuisine": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "keywords": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "base_servings": {
+   "const": 4
+  },
+  "unit_system": {
+   "const": "US"
+  },
+  "scaled_from_servings": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "amounts_quality": {
+   "enum": [
+    "original",
+    "scaled_from_2",
+    "approximate"
+   ]
+  },
+  "time_minutes": {
+   "type": [
+    "integer",
+    "null"
+   ]
+  },
+  "ingredients": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "name",
+     "quantity",
+     "unit",
+     "package_size",
+     "display",
+     "staple"
+    ],
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "quantity": {
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "unit": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "package_size": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "display": {
+      "type": "string"
+     },
+     "staple": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "steps": {
+   "type": "array",
+   "minItems": 1,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "text",
+     "uses"
+    ],
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "uses": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "ingredient",
+        "quantity",
+        "unit",
+        "display"
+       ],
+       "properties": {
+        "ingredient": {
+         "type": [
+          "integer",
+          "null"
+         ],
+         "description": "index into ingredients, null if no match"
+        },
+        "quantity": {
+         "type": [
+          "number",
+          "null"
+         ]
+        },
+        "unit": {
+         "type": [
+          "string",
+          "null"
+         ]
+        },
+        "display": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "cookware": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "nutrition": {
+   "type": [
+    "object",
+    "null"
+   ],
+   "required": [
+    "source",
+    "per",
+    "summary"
+   ],
+   "properties": {
+    "source": {
+     "enum": [
+      "mealime",
+      "recipe_keeper_export"
+     ]
+    },
+    "per": {
+     "const": "serving"
+    },
+    "summary": {
+     "type": "object",
+     "required": [
+      "calories",
+      "protein_g",
+      "carbs_g",
+      "fat_g",
+      "saturated_fat_g",
+      "fiber_g",
+      "sugars_g",
+      "sodium_mg",
+      "cholesterol_mg"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "calories": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "protein_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "carbs_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fat_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "saturated_fat_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "fiber_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "sugars_g": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "sodium_mg": {
+       "type": [
+        "number",
+        "null"
+       ]
+      },
+      "cholesterol_mg": {
+       "type": [
+        "number",
+        "null"
+       ]
+      }
+     }
+    },
+    "full": {
+     "type": [
+      "object",
+      "null"
+     ]
+    }
+   }
+  },
+  "photo": {
+   "type": "object",
+   "required": [
+    "file",
+    "source_url"
+   ],
+   "properties": {
+    "file": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "source_url": {
+     "type": [
+      "string",
+      "null"
+     ]
+    }
+   }
+  },
+  "source": {
+   "enum": [
+    "mealime_page",
+    "mealime_cdn",
+    "limeaid",
+    "recipe_keeper_export"
+   ]
+  },
+  "flags": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "mealime": {
+   "type": "object",
+   "properties": {
+    "recipe_id": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "variant_id": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "limeaid_variant_id": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "slug": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "is_pro": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "ruleset": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "rating": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "rating_count": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "variants": {
+     "type": "array"
+    },
+    "allowed_type_ids": {
+     "type": "array"
+    },
+    "violated_restriction_ids": {
+     "type": "array"
+    }
+   }
+  }
+ }
+}
