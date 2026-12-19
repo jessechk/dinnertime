@@ -129,15 +129,15 @@ Screens that aren't about one recipe (Meal Plan, Groceries, Settings) need a fix
 |---|---|---|
 | iOS | Swift and SwiftUI, iOS 26+ | Native, as requested. iOS 26 is needed for the Liquid Glass look |
 | Web | React, TypeScript and Vite | Static site, simple to host |
-| Backend | Supabase (Postgres, login, photo storage, live updates) for **recipes, family data and photos** | One backend with support for both iOS and web; no server to run |
-| Recipes | Stored in Supabase and tied to your household account, then **cached on each phone** (a local SQLite database plus photos) | Imported and your own recipes appear on every device and on the web. The cache keeps search instant and makes recipes work offline, even if the server is paused |
+| Backend | Cloudflare (Workers, D1 SQLite, R2 photo storage, Durable Objects for live sync) | One backend for both iOS and web; generous free tier (10 GB R2 with $0 egress, 5 GB D1), and never pauses |
+| Recipes | Stored in D1 and tied to your household account, then **cached on each phone** (a local SQLite database plus photos) | Imported and your own recipes appear on every device and on the web. The cache keeps search instant and makes recipes work offline |
 | Import tools | Python | Run only when needed |
 
 **Why not iCloud for sync?** It is simpler for iPhone only, but its web support is limited and awkward, and the web app needs the same data.
 
-**Sharing logic without sharing app code.** The two apps are separate codebases. The fiddly part, combining groceries, lives once in the database as a tested function. The apps show the result and check things off. Colors and spacing come from one shared file.
+**Sharing logic without sharing app code.** The two apps are separate codebases. The fiddly part, combining groceries, lives once in the Cloudflare Worker (TypeScript, unit-tested). The apps show the result and check things off. Colors and spacing come from one shared file.
 
-**Recipes on the server, cached on the phone.** The rescued Mealime catalogue is loaded into Supabase once. Imported and hand-made recipes are added there too, owned by the household. On first sign-in the app downloads all recipes (about 20 MB of text) and keeps them in a local database; after that it fetches only what changed. Photos download as they are needed, with the week's planned recipes fetched ahead. The web app caches the same way in the browser.
+**Recipes on the server, cached on the phone.** The rescued Mealime catalogue is loaded into D1 once, and optimized WebP photos (hero + thumbnail) are uploaded to a private R2 bucket served behind auth. Imported and hand-made recipes are added there too, owned by the household. On first sign-in the app downloads all recipes (about 20 MB of text) and keeps them in a local database; after that it fetches only what changed. Photos download as they are needed, with the week's planned recipes fetched ahead. The web app caches the same way in the browser.
 
 **Offline.** Grocery stores have bad signal. Recipes, the plan, the grocery list and the photos for planned recipes are all on the phone, and check marks sync when the connection returns.
 
@@ -147,7 +147,7 @@ Screens that aren't about one recipe (Meal Plan, Groceries, Settings) need a fix
 dinnertime/
   apps/ios/  apps/web/
   backend/            database schema, grocery logic, tests
-  tools/rescue/       download and clean Mealime data, build the catalogue loaded into Supabase
+  tools/rescue/       download and clean Mealime data, optimize photos, build the catalogue loaded into Cloudflare
   design/             shared colors and spacing
   docs/
   archive/            rescued content (not in git)
@@ -162,7 +162,7 @@ dinnertime/
 - `planned_meals` (date or unscheduled, recipe variant, servings)
 - `grocery_items` (week, ingredient or custom text, amount, checked)
 
-Every family table is restricted to household members by database rules, not only in the apps.
+Every family table is scoped to the authenticated member's `household_id` in the Worker API (enforced on every query).
 
 ### Grocery rules
 
@@ -180,7 +180,7 @@ Each stage ends with something you can check.
 |---|---|---|
 | **0. Rescue** | Download pages and photos, parse, report gaps. *Mostly done:* 2,477 dinners built and validated. Left: the 20-recipe check, ingredient aisle aliases, plural fixes ("4 cup"), photo colours | Every captured recipe is in clean JSON, and 20 random ones match their original pages |
 | **1. iOS proof of concept** | One recipe screen and cook mode, in the Apple News look with photo colours and each step's ingredients, reading about 30 sample recipes bundled in the app. No server | It looks right on your phone next to the Apple News screenshots |
-| **2. Backend** | Schema, login, access rules, load recipes and photos, aisles, grocery logic | Recipes are loaded, grocery tests pass, and an outside account sees nothing |
+| **2. Backend** | Cloudflare Worker API, D1 schema, auth & household invite codes, R2 photo upload, aisles, grocery logic | Recipes and optimized photos are loaded, grocery tests pass, and an outside account sees nothing |
 | **3. iOS: recipes** | Recipes from the server with the local cache, search, favorites, notes | You can find and favorite a recipe on your phone, also in airplane mode |
 | **4. iOS: week** | Day planner, plan builder, groceries | You plan a real week and shop from it in airplane mode |
 | **5. iOS: cooking** | Cook mode finished, your own recipes, polish | The family uses it for a week without needing another app |
@@ -190,8 +190,8 @@ Each stage ends with something you can check.
 ## 6. Costs
 
 - **Apple Developer Program:** $99 a year. Without it, apps installed from Xcode expire after 7 days. With it, TestFlight is the easy way to share; each build lasts 90 days.
-- **Supabase:** the free plan should fit. The resized dinner photos should take about 240 MB of its 1 GB storage; the recipe text is about 20 MB, well inside the database limit. Each new device downloads everything once (roughly 250 MB with photos), which fits the monthly transfer allowance. Free projects pause after about a week without use; the phones keep working from their cache, but imports and syncing stop until it is restarted. If that gets annoying, the Pro plan costs about $25 a month. Confirm current limits at sign-up.
-- **Web hosting:** free tier.
+- **Cloudflare:** the free plan fits with room to spare and **never pauses**. Optimized WebP photos (1290 px hero + 480 px thumbnail) take well under 1 GB of R2's 10 GB free storage (with $0 egress); recipe text is about 20 MB of D1's 5 GB free database; Workers allows 100K requests/day free. If ever needed, Workers Paid is $5/month.
+- **Web hosting:** Cloudflare Workers Static Assets / Pages (free tier, same domain as the API).
 
 ## 7. Risks
 
@@ -200,13 +200,12 @@ Each stage ends with something you can check.
 | Photos vanish before we copy them | Do stage 0 now |
 | Some captured pages are broken or incomplete | Use another serving size of the same recipe; report the rest |
 | Wrong aisle for some ingredients | Let anyone move an item; the fix is remembered |
-| Supabase free project pauses | Phones work from their cache; restart it, or move to Pro |
 | The two apps drift apart | Finish iOS before starting web; keep logic in the backend |
 
 ## 8. Decisions for you
 
 1. **Platforms:** *Decided:* iOS and web only, no Android app.
-2. **Backend:** *Decided:* hosted Supabase.
+2. **Backend:** *Decided:* Cloudflare (Workers + D1 + R2 + Pages/Static Assets).
 3. **Which recipes?** *Decided:* dinners only, meaning Mealime's Dinner and Simple categories. No breakfasts, snacks, desserts or drinks.
 4. **Units:** *Decided:* US by default, with a toggle for metric.
 5. **Old Mealime favorites:** *Decided:* none to restore.

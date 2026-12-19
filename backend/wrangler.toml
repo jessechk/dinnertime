@@ -1,0 +1,16 @@
+name = "dinnertime-api"
+main = "src/index.ts"
+compatibility_date = "2025-04-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "dinnertime"
+database_id = "561dead3-fd64-4d4a-8c27-057d016f4cc4"
+migrations_dir = "migrations"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "dinnertime-photos"
+
+[vars]
+APP_NAME = "Dinnertime"

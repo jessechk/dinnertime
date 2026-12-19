@@ -1,0 +1,25 @@
+{
+  "name": "dinnertime-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:migrate:local": "wrangler d1 migrations apply dinnertime --local",
+    "db:migrate:remote": "wrangler d1 migrations apply dinnertime --remote",
+    "optimize-photos": "node scripts/optimize-photos.mjs",
+    "seed:sql": "node scripts/build-seed-sql.mjs",
+    "seed:photos": "node scripts/upload-photos.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261104.1",
+    "sharp": "^0.33.5",
+    "typescript": "^5.8.2",
+    "vitest": "^3.1.1",
+    "wrangler": "^4.7.0"
+  }
+}

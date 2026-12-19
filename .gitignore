@@ -5,8 +5,12 @@ archive/
 .env
 .env.*
 !.env.example
+.dev.vars
 *.p8
 *.mobileprovision
+
+# Cloudflare Wrangler
+.wrangler/
 
 # macOS / Xcode
 .DS_Store

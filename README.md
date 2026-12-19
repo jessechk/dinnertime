@@ -15,7 +15,7 @@ A private meal-planning app for our family, replacing Mealime. Pick dinners for 
 | `tools/rescue/` | Scripts that saved and checked the old Mealime recipes |
 | `tools/poc/` | Builds the sample recipes bundled into the iOS app |
 
-Planned: a web app and a Supabase backend. See [docs/PLAN.md](docs/PLAN.md).
+Planned: a web app and a Cloudflare backend (Workers, D1, R2). See [docs/PLAN.md](docs/PLAN.md).
 
 ## Running the iOS app
 
