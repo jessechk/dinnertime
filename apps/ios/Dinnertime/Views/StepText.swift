@@ -1,41 +1,147 @@
 import SwiftUI
 
 /// A step's instructions as Apple News shows them: ingredient names in bold, and times
-/// ("7 minutes", "8-10 minutes") as tappable chips that start a timer.
+/// ("7 minutes", "8-10 minutes") as compact tappable chips that open the Set a Timer popover
+/// and reflect idle / running / paused timer states.
 struct StepText: View {
-    let text: String
-    let keywords: Set<String>
-    var size: CGFloat = 17
-    var timerLabel: String = "Timer"
+    private let tokens: [StepToken]
+    let size: CGFloat
+    let timerLabel: String
+    let chipScope: String
 
-    @Environment(CookTimers.self) private var timers
+    init(text: String, keywords: Set<String>, size: CGFloat = 17, timerLabel: String = "Timer", chipScope: String = "") {
+        self.tokens = StepToken.parse(text, keywords: keywords)
+        self.size = size
+        self.timerLabel = timerLabel
+        self.chipScope = chipScope
+    }
 
     var body: some View {
-        WordFlow(spacing: size * 0.26, lineSpacing: size * 0.1) {
-            ForEach(Array(StepToken.parse(text, keywords: keywords).enumerated()), id: \.offset) { _, token in
+        WordFlow(spacing: size * 0.26, lineSpacing: size * 0.14) {
+            ForEach(Array(tokens.enumerated()), id: \.offset) { idx, token in
                 switch token {
                 case let .word(word, bold, attached):
                     Text(word)
                         .font(.system(size: size, weight: bold ? .bold : .regular))
                         .layoutValue(key: AttachedToPrevious.self, value: attached)
                 case let .time(label, seconds, attached):
-                    Button {
-                        timers.start(seconds: seconds, label: timerLabel)
-                    } label: {
-                        Label(label, systemImage: "timer")
-                            .font(.system(size: size, weight: .bold))
-                            .padding(.horizontal, size * 0.4)
-                            .padding(.vertical, size * 0.08)
-                            .overlay(Capsule().strokeBorder(.white.opacity(0.35), lineWidth: 1))
-                            .background(.white.opacity(0.12), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityHint("Starts a \(label) timer")
+                    TimerChip(
+                        chipKey: "\(chipScope)|\(timerLabel)|\(idx)|\(label)",
+                        label: label,
+                        defaultSeconds: seconds,
+                        timerTitle: timerLabel,
+                        size: size
+                    )
                     .layoutValue(key: AttachedToPrevious.self, value: attached)
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Compact inline timer chip matching Apple News+:
+/// - Idle: dark translucent pill with white border & `timer` icon -> opens "Set a Timer" popover
+/// - Running: solid orange pill with white text & `timer` icon -> opens Pause / Restart / Cancel menu
+/// - Paused: dark translucent pill with white border & `pause.circle.fill` icon -> opens Resume / Restart / Cancel menu
+private struct TimerChip: View {
+    let chipKey: String
+    let label: String
+    let defaultSeconds: Int
+    let timerTitle: String
+    let size: CGFloat
+
+    @Environment(CookTimers.self) private var timers
+
+    private var active: CookTimers.Entry? { timers.entry(for: chipKey) }
+
+    private var isRunning: Bool {
+        if case .running = active?.state { return true }
+        return false
+    }
+
+    private var isPaused: Bool {
+        if case .paused = active?.state { return true }
+        return false
+    }
+
+    private var isAlerting: Bool {
+        if case .alerting = active?.state { return true }
+        return false
+    }
+
+    private var iconName: String {
+        if isAlerting { return "bell.fill" }
+        if isPaused { return "pause.circle.fill" }
+        return "timer"
+    }
+
+    private var pillLabel: some View {
+        HStack(spacing: max(3, size * 0.2)) {
+            Image(systemName: iconName)
+                .font(.system(size: size * 0.82, weight: .semibold))
+            Text(label)
+                .font(.system(size: size * 0.86, weight: .bold))
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, max(8, size * 0.42))
+        .padding(.vertical, max(2, size * 0.08))
+        .background(
+            (isRunning || isAlerting) ? Color.orange : Color.white.opacity(0.08),
+            in: Capsule()
+        )
+        .overlay {
+            if !isRunning && !isAlerting {
+                Capsule().strokeBorder(.white.opacity(isPaused ? 0.48 : 0.35), lineWidth: 1)
+            }
+        }
+    }
+
+    var body: some View {
+        if let active {
+            Menu {
+                if isPaused {
+                    Button {
+                        Task { await timers.resume(active.id) }
+                    } label: {
+                        Label("Resume Timer", systemImage: "play")
+                    }
+                } else {
+                    Button {
+                        Task { await timers.pause(active.id) }
+                    } label: {
+                        Label("Pause Timer", systemImage: "pause")
+                    }
+                }
+
+                Button {
+                    Task { await timers.restart(active.id) }
+                } label: {
+                    Label("Restart Timer", systemImage: "arrow.counterclockwise")
+                }
+
+                Divider()
+
+                Button(role: .destructive) {
+                    Task { await timers.cancel(active.id) }
+                } label: {
+                    Label("Cancel Timer", systemImage: "minus.circle.fill")
+                }
+            } label: {
+                pillLabel
+                    .contentShape(Rectangle().inset(by: -10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Manage active timer")
+        } else {
+            Button {
+                timers.openPicker(chipKey: chipKey, defaultSeconds: defaultSeconds, label: timerTitle)
+            } label: {
+                pillLabel
+                    .contentShape(Rectangle().inset(by: -10))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens timer picker for \(label)")
+        }
     }
 }
 
@@ -138,6 +244,7 @@ struct StepIngredients: View {
     let recipe: Recipe
     let step: Step
     let accent: Color
+    var barColor: Color? = nil
     var size: CGFloat = 15
 
     var body: some View {
@@ -148,10 +255,11 @@ struct StepIngredients: View {
                     let amount = Text(parts.amount.isEmpty ? "" : parts.amount + "  ").foregroundStyle(accent).fontWeight(.semibold)
                     Text("\(amount)\(parts.name)")
                         .font(.system(size: size))
+                        .foregroundStyle(.white.opacity(0.85))
                 }
             }
             .padding(.leading, 12)
-            .overlay(alignment: .leading) { Capsule().fill(accent.opacity(0.6)).frame(width: 3) }
+            .overlay(alignment: .leading) { Capsule().fill(barColor ?? accent.opacity(0.6)).frame(width: 3) }
         }
     }
 }

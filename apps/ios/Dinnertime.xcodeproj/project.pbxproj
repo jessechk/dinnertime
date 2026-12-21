@@ -6,14 +6,72 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		D1000000000000000000B010 /* DinnertimeTimers.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D1000000000000000000B001 /* DinnertimeTimers.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D1000000000000000000B011 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D1000000000000000000A00A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D1000000000000000000B006;
+			remoteInfo = DinnertimeTimers;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		D1000000000000000000B012 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D1000000000000000000B010 /* DinnertimeTimers.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		D1000000000000000000A001 /* Dinnertime.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Dinnertime.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D1000000000000000000A015 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Base.xcconfig; sourceTree = "<group>"; };
+		D1000000000000000000B001 /* DinnertimeTimers.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DinnertimeTimers.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		D1000000000000000000A014 /* Exceptions for "Dinnertime" folder in "Dinnertime" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D1000000000000000000A006 /* Dinnertime */;
+		};
+		D1000000000000000000B014 /* Exceptions for "DinnertimeTimers" folder in "DinnertimeTimers" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = D1000000000000000000B006 /* DinnertimeTimers */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		D1000000000000000000A002 /* Dinnertime */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D1000000000000000000A014 /* Exceptions for "Dinnertime" folder in "Dinnertime" target */,
+			);
 			path = Dinnertime;
+			sourceTree = "<group>";
+		};
+		D1000000000000000000B002 /* DinnertimeTimers */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				D1000000000000000000B014 /* Exceptions for "DinnertimeTimers" folder in "DinnertimeTimers" target */,
+			);
+			path = DinnertimeTimers;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -26,13 +84,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1000000000000000000B003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		D1000000000000000000A004 = {
 			isa = PBXGroup;
 			children = (
+				D1000000000000000000A015 /* Base.xcconfig */,
 				D1000000000000000000A002 /* Dinnertime */,
+				D1000000000000000000B002 /* DinnertimeTimers */,
 				D1000000000000000000A005 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +108,7 @@
 			isa = PBXGroup;
 			children = (
 				D1000000000000000000A001 /* Dinnertime.app */,
+				D1000000000000000000B001 /* DinnertimeTimers.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -55,10 +123,12 @@
 				D1000000000000000000A008 /* Sources */,
 				D1000000000000000000A003 /* Frameworks */,
 				D1000000000000000000A009 /* Resources */,
+				D1000000000000000000B012 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				D1000000000000000000B013 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				D1000000000000000000A002 /* Dinnertime */,
@@ -67,6 +137,26 @@
 			productName = Dinnertime;
 			productReference = D1000000000000000000A001 /* Dinnertime.app */;
 			productType = "com.apple.product-type.application";
+		};
+		D1000000000000000000B006 /* DinnertimeTimers */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D1000000000000000000B007 /* Build configuration list for PBXNativeTarget "DinnertimeTimers" */;
+			buildPhases = (
+				D1000000000000000000B008 /* Sources */,
+				D1000000000000000000B003 /* Frameworks */,
+				D1000000000000000000B009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				D1000000000000000000B002 /* DinnertimeTimers */,
+			);
+			name = DinnertimeTimers;
+			productName = DinnertimeTimers;
+			productReference = D1000000000000000000B001 /* DinnertimeTimers.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -79,6 +169,9 @@
 				LastUpgradeCheck = 2600;
 				TargetAttributes = {
 					D1000000000000000000A006 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					D1000000000000000000B006 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -98,12 +191,20 @@
 			projectRoot = "";
 			targets = (
 				D1000000000000000000A006 /* Dinnertime */,
+				D1000000000000000000B006 /* DinnertimeTimers */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
 		D1000000000000000000A009 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D1000000000000000000B009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -120,7 +221,22 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D1000000000000000000B008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D1000000000000000000B013 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D1000000000000000000B006 /* DinnertimeTimers */;
+			targetProxy = D1000000000000000000B011 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		D1000000000000000000A00C /* Debug */ = {
@@ -165,12 +281,14 @@
 		};
 		D1000000000000000000A00E /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D1000000000000000000A015 /* Base.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = AYBBYD5L8S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Dinnertime/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Dinnertime;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -191,12 +309,14 @@
 		};
 		D1000000000000000000A00F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = D1000000000000000000A015 /* Base.xcconfig */;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = AYBBYD5L8S;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Dinnertime/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Dinnertime;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -209,6 +329,56 @@
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = app.dinnertime.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		D1000000000000000000B00E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = AYBBYD5L8S;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DinnertimeTimers/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Dinnertime Timers";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dinnertime.ios.timers;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		D1000000000000000000B00F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = AYBBYD5L8S;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DinnertimeTimers/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "Dinnertime Timers";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.dinnertime.ios.timers;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -232,6 +402,15 @@
 			buildConfigurations = (
 				D1000000000000000000A00C /* Debug */,
 				D1000000000000000000A00D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D1000000000000000000B007 /* Build configuration list for PBXNativeTarget "DinnertimeTimers" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1000000000000000000B00E /* Debug */,
+				D1000000000000000000B00F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
