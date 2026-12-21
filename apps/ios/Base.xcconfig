@@ -1,0 +1,2 @@
+// Shared iOS build settings. Local.xcconfig is git-ignored; copy Local.xcconfig.example -> Local.xcconfig.
+#include? "Local.xcconfig"

@@ -1,0 +1,2 @@
+// Copy this file to Local.xcconfig (git-ignored) and set your Cloudflare Worker host.
+API_HOST = your-worker.your-subdomain.workers.dev

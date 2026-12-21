@@ -17,6 +17,7 @@ archive/
 xcuserdata/
 DerivedData/
 .build/
+Local.xcconfig
 
 # Web
 node_modules/
