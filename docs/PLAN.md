@@ -113,7 +113,7 @@ Screens that aren't about one recipe (Meal Plan, Groceries, Settings) need a fix
 | Dark | `#92C275` | Mealime's green toned down, then blended 30% towards white text so it sits close to the text. Text, icons and selected states (10.2:1 on black, 8.3:1 on cards). Filled buttons use **dark** text on it |
 | Light | `#2D5A14` | `#347510` blended 30% towards the near-black text. Text, icons and filled buttons with white text (8.1:1 on white) |
 
-**Tabs:** Meal Plan, Groceries, Favorites, Settings, with count badges on the first two, as in Mealime, in a floating glass tab bar.
+**Tabs:** Meal Plan, Groceries, Saved, Settings, with count badges on the first two, as in Mealime, in a floating glass tab bar.
 
 **Key screens**
 

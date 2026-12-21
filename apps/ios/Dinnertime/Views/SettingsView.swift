@@ -66,7 +66,7 @@ struct SettingsView: View {
 
                 Section("Offline Cache") {
                     LabeledContent("Cached Recipes", value: "\(catalogue.recipeCount)")
-                    LabeledContent("Household Favorites", value: "\(catalogue.favoriteIds.count)")
+                    LabeledContent("Saved Recipes", value: "\(catalogue.favoriteIds.count)")
                     Button {
                         Task { await catalogue.syncAll() }
                     } label: {

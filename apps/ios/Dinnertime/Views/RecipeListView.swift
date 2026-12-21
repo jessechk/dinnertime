@@ -37,8 +37,8 @@ struct RecipeListView: View {
                             .padding(.top, 60)
                     } else if recipes.isEmpty {
                         ContentUnavailableView(
-                            favoritesOnly && searchText.isEmpty && !hasActiveFilters ? "No Favorites Yet" : "No Matching Recipes",
-                            systemImage: favoritesOnly ? "heart" : "magnifyingglass",
+                            favoritesOnly && searchText.isEmpty && !hasActiveFilters ? "No Saved Recipes" : "No Matching Recipes",
+                            systemImage: favoritesOnly ? "bookmark" : "magnifyingglass",
                             description: Text(favoritesOnly && searchText.isEmpty && !hasActiveFilters
                                 ? "Tap Save on any recipe to share it with your household here."
                                 : "Try clearing a filter or searching by another ingredient.")
