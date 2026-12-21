@@ -92,6 +92,8 @@ for (let i = 0; i < recipes.length; i += CHUNK_SIZE) {
   const stmts = [];
 
   for (const r of chunk) {
+    const cleanName = (r.name ?? '').trim();
+    const cleanDesc = r.description ? r.description.trim() : null;
     const heroWebp = path.join(ROOT, 'build', 'catalogue', 'photos-web', 'hero', `${r.id}.webp`);
     const photoKey = r.photo?.file || fs.existsSync(heroWebp) ? r.id : null;
     const nutrition = r.nutrition ? { summary: r.nutrition.summary ?? null } : null;
@@ -133,9 +135,9 @@ for (let i = 0; i < recipes.length; i += CHUNK_SIZE) {
 
     bundleRecipes.push({
       id: r.id,
-      name: r.name,
+      name: cleanName,
       category: r.category,
-      description: r.description ?? null,
+      description: cleanDesc,
       cuisine: r.cuisine ?? null,
       keywords: r.keywords ?? [],
       dietary,
@@ -157,9 +159,9 @@ for (let i = 0; i < recipes.length; i += CHUNK_SIZE) {
       `INSERT OR REPLACE INTO recipes (id, household_id, name, category, description, cuisine, keywords_json, dietary_json, base_servings, unit_system, amounts_quality, time_minutes, ingredients_json, steps_json, cookware_json, nutrition_json, photo_key, photo_palette_json, source, updated_at, deleted_at) VALUES (${[
         sqlStr(r.id),
         'NULL',
-        sqlStr(r.name),
+        sqlStr(cleanName),
         sqlStr(r.category),
-        sqlStr(r.description ?? null),
+        sqlStr(cleanDesc),
         sqlStr(r.cuisine ?? null),
         sqlStr(JSON.stringify(r.keywords ?? [])),
         sqlStr(dietary ? JSON.stringify(dietary) : null),

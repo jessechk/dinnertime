@@ -53,7 +53,7 @@ The recipes and photos are still Mealime's copyrighted work. They stay in `archi
 
 - **Catalogue:** browse by category, search by name or ingredient, filter by diet, time and cuisine
 - **Recipe page:** photo, time, servings, cookware, ingredients, instructions, nutrition
-- **Favorites and notes:** favorites are per person; notes are shared and show who wrote them
+- **Favorites and notes:** both are shared across the household; notes show who wrote them
 - **Weekly plan:** put recipes on specific days, move them between days, set servings per meal, or leave a meal unscheduled
 - **Grocery list:** built from the week's plan, combined across recipes, grouped by aisle, plus your own items
 - **Cook mode:** one large step at a time with that step's ingredients and amounts under it; tappable timers; "Mark as Cooked"; screen stays awake
@@ -158,7 +158,7 @@ dinnertime/
 - `households`, `members`
 - `recipes` (source: Mealime, imported from a link, or your own; Mealime recipes are shared by the whole installation, the others belong to a household), `recipe_ingredients`, `recipe_steps`, `step_ingredients`, plus the photo and its colours
 - `ingredients` (with aisle)
-- `favorites` (per person), `notes` (per household)
+- `favorites` (per household), `notes` (per household)
 - `planned_meals` (date or unscheduled, recipe variant, servings)
 - `grocery_items` (week, ingredient or custom text, amount, checked)
 

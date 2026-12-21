@@ -98,12 +98,12 @@ assert.equal(res.status, 201);
 res = await api('/api/history', { method: 'POST', token: ownerToken, body: { recipeId: r1.id, servings: 4 } });
 assert.equal(res.status, 201);
 
-// Partner sees shared household note, NOT owner's private favorite
+// Partner sees both shared household note and shared household favorite
 res = await api(`/api/notes/${r1.id}`, { token: memberToken });
 assert.equal(res.data.notes.length, 1);
 assert.equal(res.data.notes[0].author_name, 'Jesse');
 res = await api('/api/favorites', { token: memberToken });
-assert.equal(res.data.favorites.length, 0);
+assert.equal(res.data.favorites.length, 1);
 
 // 8. Plan meals -> auto-builds grocery list
 const week = '2026-12-21';

@@ -376,7 +376,7 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     return new Response(object.body, { headers });
   }
 
-  // Fast 1-request initial catalogue download from R2 (optional prebuilt gzipped bundle)
+  // Fast 1-request initial catalogue download from R2 (prebuilt gzipped bundle)
   if (request.method === 'GET' && pathname === '/api/catalogue.json.gz') {
     const object = await env.PHOTOS.get('catalogue/catalogue-v1.json.gz');
     if (!object) return error('Catalogue bundle not uploaded yet; use /api/recipes', 404);
@@ -385,7 +385,7 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     headers.set('Content-Encoding', 'gzip');
     headers.set('ETag', object.httpEtag);
     headers.set('Cache-Control', 'private, max-age=86400');
-    return new Response(object.body, { headers });
+    return new Response(object.body, { headers, encodeBody: 'manual' });
   }
 
   // Unified offline delta sync for all household state since a timestamp
@@ -393,8 +393,8 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     const since = url.searchParams.get('since') ?? '1970-01-01T00:00:00.000Z';
     const serverTime = nowIso();
     const [favorites, ratings, notes, plannedMeals, groceryItems, cookHistory, aisleOverrides] = await Promise.all([
-      env.DB.prepare('SELECT * FROM favorites WHERE member_id = ? AND updated_at > ?')
-        .bind(auth.memberId, since)
+      env.DB.prepare('SELECT * FROM favorites WHERE household_id = ? AND updated_at > ?')
+        .bind(auth.householdId, since)
         .all(),
       env.DB.prepare('SELECT * FROM ratings WHERE member_id = ? AND updated_at > ?')
         .bind(auth.memberId, since)
@@ -467,12 +467,12 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     return json({ recipe });
   }
 
-  // Favorites (per person, soft delete)
+  // Favorites (shared per household, soft delete)
   if (request.method === 'GET' && pathname === '/api/favorites') {
     const { results } = await env.DB.prepare(
-      'SELECT recipe_id, updated_at FROM favorites WHERE member_id = ? AND deleted_at IS NULL'
+      'SELECT recipe_id, added_by, updated_at FROM favorites WHERE household_id = ? AND deleted_at IS NULL'
     )
-      .bind(auth.memberId)
+      .bind(auth.householdId)
       .all();
     return json({ favorites: results });
   }
@@ -483,17 +483,19 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     const now = nowIso();
     if (request.method === 'PUT') {
       await env.DB.prepare(
-        `INSERT INTO favorites (member_id, recipe_id, updated_at, deleted_at)
-         VALUES (?, ?, ?, NULL)
-         ON CONFLICT (member_id, recipe_id) DO UPDATE SET updated_at = excluded.updated_at, deleted_at = NULL`
+        `INSERT INTO favorites (household_id, recipe_id, added_by, updated_at, deleted_at)
+         VALUES (?, ?, ?, ?, NULL)
+         ON CONFLICT (household_id, recipe_id) DO UPDATE SET added_by = excluded.added_by, updated_at = excluded.updated_at, deleted_at = NULL`
       )
-        .bind(auth.memberId, recipeId, now)
+        .bind(auth.householdId, recipeId, auth.memberId, now)
         .run();
       return json({ ok: true, updatedAt: now });
     }
     if (request.method === 'DELETE') {
-      await env.DB.prepare('UPDATE favorites SET deleted_at = ?, updated_at = ? WHERE member_id = ? AND recipe_id = ?')
-        .bind(now, now, auth.memberId, recipeId)
+      await env.DB.prepare(
+        'UPDATE favorites SET deleted_at = ?, updated_at = ? WHERE household_id = ? AND recipe_id = ?'
+      )
+        .bind(now, now, auth.householdId, recipeId)
         .run();
       return json({ ok: true, updatedAt: now });
     }
