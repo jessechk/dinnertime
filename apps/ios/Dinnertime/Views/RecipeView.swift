@@ -10,50 +10,54 @@ struct RecipeView: View {
     @State private var showBar = false
     @State private var cooking = false
     @State private var editingNote = false
-    @AppStorage private var saved: Bool
-    @AppStorage private var cookedOn: Double
-    @AppStorage private var note: String
+    @State private var heroImage: UIImage?
 
     init(recipe: Recipe) {
         self.recipe = recipe
-        _saved = AppStorage(wrappedValue: false, "saved.\(recipe.id)")
-        _cookedOn = AppStorage(wrappedValue: 0, "cooked.\(recipe.id)")
-        _note = AppStorage(wrappedValue: "", "note.\(recipe.id)")
     }
 
-    private var palette: RecipePalette { catalogue.palette(for: recipe) }
+    private var saved: Bool { catalogue.isFavorite(recipe.id) }
+    private var rating: Int? { catalogue.rating(for: recipe.id) }
+    private var notes: [RecipeNote] { catalogue.notes(for: recipe.id) }
+    private var cookedOn: Double { catalogue.lastCookedTimestamp(for: recipe.id) }
+    private var palette: RecipePalette {
+        let _ = heroImage
+        return catalogue.palette(for: recipe)
+    }
 
     @State private var screenHeight: CGFloat = 874
+    @State private var scrollOffset: CGFloat = 0
     @State private var scroll = ScrollPosition(edge: .top)
     /// Where each section starts, measured in the page's own coordinates.
     @State private var sectionTops: [PageSection: CGFloat] = [:]
     /// Status bar, navigation bar and tabs: a section jumped to starts just below this.
     private let headerHeight: CGFloat = 175
 
-    /// The photo covers a bit over half the screen, like Apple News, so more of it shows.
-    private var photoHeight: CGFloat { screenHeight * 0.56 }
-    /// How far the title block overlaps the bottom of the photo.
-    private let titleOverlap: CGFloat = 64
-    /// Height of the fade from sharp photo into the blurred title background.
-    private let blurFade: CGFloat = 160
+    /// The sharp photo fills the top ~48% of the screen, matching Apple News+ (01-hero.png).
+    private var photoHeight: CGFloat { screenHeight * 0.50 }
+    /// Tight feather at the bottom edge of the photo blending smoothly into the colored background.
+    private let photoFade: CGFloat = 110
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Color.clear.frame(height: max(photoHeight - titleOverlap, 200))
-                hero
+                heroSection
                 content
             }
             .coordinateSpace(name: "page")
         }
         .scrollPosition($scroll)
         .scrollIndicators(.hidden)
-        // No fade at the top edge: it would also fade the blur behind the title and show the sharp photo.
+        // No fade at the top edge: keep the photo sharp all the way under the status bar.
         .scrollEdgeEffectHidden(true, for: .top)
-        .background(alignment: .top) { backdrop }
+        .background(Color.black)
         .ignoresSafeArea(edges: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
+            // Only track scrollOffset while the hero is on-screen so scrolling through
+            // Ingredients & Directions doesn't trigger per-frame SwiftUI body re-renders.
+            let clamped = min(y, photoHeight + 140)
+            if abs(clamped - scrollOffset) > 0.5 { scrollOffset = clamped }
             // The header appears a little before Ingredients reaches it, so it is always up when you
             // jump to a section, and the highlighted tab follows the section you're looking at.
             let past = y > (sectionTops[.ingredients] ?? .infinity) - headerHeight - 60
@@ -78,6 +82,9 @@ struct RecipeView: View {
             if args.bool(forKey: "cookMode") { cooking = true }
             #endif
         }
+        .task(id: recipe.id) {
+            heroImage = await catalogue.loadImage(for: recipe, variant: .hero, extractPalette: true)
+        }
         .overlay(alignment: .top) {
             if showBar {
                 headerBar { jump(to: $0) }
@@ -86,56 +93,132 @@ struct RecipeView: View {
         }
         .background(Color.black)
         .overlay(alignment: .bottom) { TimerPills() }
+        .timerPickerSheet()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu.tint(.white) } }
         .fullScreenCover(isPresented: $cooking) {
-            CookModeView(recipe: recipe, palette: palette, cookedOn: $cookedOn)
+            CookModeView(
+                recipe: recipe,
+                palette: palette,
+                cookedOn: Binding(
+                    get: { cookedOn },
+                    set: { newVal in
+                        if newVal > 0 { catalogue.markCooked(recipe.id, servings: recipe.baseServings) }
+                    }
+                )
+            )
         }
-        .sheet(isPresented: $editingNote) { NoteSheet(note: $note) }
-    }
-
-    // MARK: Photo backdrop and hero (01, 02, recording 13)
-
-    /// Fixed behind the scrolling page: the sharp photo at the top, and a blurred copy filling the rest
-    /// of the screen, so the blur behind the title is made of the photo's own colours.
-    private var backdrop: some View {
-        ZStack(alignment: .top) {
-            palette.hero
-            if let image = catalogue.image(for: recipe) {
-                Color.clear
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .overlay { Image(uiImage: image).resizable().scaledToFill().blur(radius: 40, opaque: true) }
-                    .clipped()
-                Color.clear
-                    .frame(maxWidth: .infinity)
-                    .frame(height: photoHeight)
-                    .overlay { Image(uiImage: image).resizable().scaledToFill() }
-                    .clipped()
+        .sheet(isPresented: $editingNote) {
+            NoteSheet { text in
+                catalogue.addNote(text, for: recipe.id)
             }
         }
-        .frame(height: screenHeight)
     }
 
-    /// Blurs and tints whatever is behind it, fading in over `blurFade` points above its top edge.
-    private func blurredTint(fade: CGFloat) -> some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            palette.hero.opacity(0.62)
-        }
-        .mask {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: fade)
-                Color.black
+    // MARK: Hero photo + seamless colored backdrop (Apple News+ style)
+
+    /// Unified hero block: the sharp photo scrolls smoothly with the title (and stretches on pull-down),
+    /// with its bottom edge feathered directly into a blurred + tinted copy of the same photo so a hard
+    /// photo edge is never visible in any scroll direction.
+    private var heroSection: some View {
+        let overscroll = max(0, -scrollOffset)
+        let parallax = max(0, scrollOffset) * 0.42
+        let resolvedImage = heroImage ?? catalogue.image(for: recipe, variant: .hero)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            // Sharp photo at the top: stretches on pull-down, and shifts up gently (parallax) as you scroll down.
+            GeometryReader { geo in
+                if let image = resolvedImage {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: photoHeight + overscroll)
+                        .clipped()
+                        .mask {
+                            VStack(spacing: 0) {
+                                Color.black
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: 0.0),
+                                        .init(color: .black.opacity(0.65), location: 0.4),
+                                        .init(color: .clear, location: 1.0),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                                .frame(height: photoFade)
+                            }
+                        }
+                        .offset(y: parallax - overscroll)
+                }
             }
+            .frame(height: photoHeight)
+            .zIndex(0)
+
+            heroText
+                .padding(.top, -24)
+                .background {
+                    // Opaque blurred + tinted backdrop behind all of heroText, feathered smoothly at the top edge
+                    // so the parallax photo glides seamlessly behind it with zero ghosting and zero seam.
+                    ZStack {
+                        palette.hero
+                        if let image = resolvedImage {
+                            GeometryReader { proxy in
+                                Image(uiImage: image)
+                                    .resizable()
+                                    .scaledToFill()
+                                    .frame(width: proxy.size.width, height: proxy.size.height)
+                                    .blur(radius: 48, opaque: true)
+                                    .clipped()
+                            }
+                        }
+                        palette.hero.opacity(0.76)
+                    }
+                    .mask {
+                        VStack(spacing: 0) {
+                            LinearGradient(
+                                stops: [
+                                    .init(color: .clear, location: 0.0),
+                                    .init(color: .black.opacity(0.5), location: 0.48),
+                                    .init(color: .black, location: 1.0),
+                                ],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            )
+                            .frame(height: 110)
+                            Color.black
+                        }
+                    }
+                    .padding(.top, -84)
+                }
+                .zIndex(1)
         }
-        .padding(.top, -fade)
+        .background {
+            // Full-bleed blurred + tinted color backdrop behind the entire hero (including overscroll).
+            ZStack {
+                palette.hero
+                if let image = resolvedImage {
+                    GeometryReader { proxy in
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height + overscroll)
+                            .blur(radius: 48, opaque: true)
+                            .clipped()
+                            .offset(y: -overscroll)
+                    }
+                }
+                palette.hero.opacity(0.55)
+            }
+            .padding(.top, -overscroll)
+        }
     }
 
-    private var hero: some View {
+    private var heroText: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(recipe.name)
+                Text(recipe.displayName)
                     .font(.system(size: 28, weight: .bold))
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
@@ -152,7 +235,9 @@ struct RecipeView: View {
 
             HStack(spacing: 10) {
                 heroButton("Cook", "frying.pan") { cooking = true }
-                heroButton(saved ? "Saved" : "Save", saved ? "bookmark.fill" : "bookmark") { saved.toggle() }
+                heroButton(saved ? "Saved" : "Save", saved ? "bookmark.fill" : "bookmark") {
+                    catalogue.toggleFavorite(recipe.id)
+                }
                 ShareLink(item: shareText) { heroLabel("Share", "square.and.arrow.up") }
                     .buttonStyle(.plain)
             }
@@ -167,7 +252,6 @@ struct RecipeView: View {
         .padding(.top, 8)
         .padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(alignment: .top) { blurredTint(fade: blurFade) }
     }
 
     private var content: some View {
@@ -246,9 +330,16 @@ struct RecipeView: View {
             sectionTitle("Directions", "Total Time: \(recipe.timeText)")
             ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("STEP \(index + 1)").font(.subheadline.weight(.bold))
-                    StepText(text: step.text, keywords: recipe.keywords(for: step), timerLabel: "Step \(index + 1)")
-                    StepIngredients(recipe: recipe, step: step, accent: palette.accent)
+                    Text("STEP \(index + 1)")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(palette.accent)
+                    StepText(
+                        text: step.text,
+                        keywords: recipe.keywords(for: step),
+                        timerLabel: "Step \(index + 1)",
+                        chipScope: recipe.id
+                    )
+                    StepIngredients(recipe: recipe, step: step, accent: .white, barColor: .white.opacity(0.28))
                 }
             }
         }
@@ -260,14 +351,20 @@ struct RecipeView: View {
         VStack(spacing: 12) {
             wideButton("Start Cooking", "frying.pan") { cooking = true }
             wideButton(cookedOn > 0 ? "Cooked \(cookedDate)" : "Mark as Cooked", cookedOn > 0 ? "checkmark.seal.fill" : "checkmark.seal") {
-                cookedOn = cookedOn > 0 ? 0 : Date.now.timeIntervalSince1970
+                catalogue.markCooked(recipe.id, servings: recipe.baseServings)
             }
-            wideButton(note.isEmpty ? "Add Notes" : "Edit Notes", "note.text") { editingNote = true }
-            if !note.isEmpty {
-                Text(note)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(18)
-                    .background(Color(white: 0.11), in: .rect(cornerRadius: 18))
+            wideButton("Add Notes", "note.text") { editingNote = true }
+            ForEach(notes) { item in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(item.authorName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                    Text(item.body)
+                        .font(.subheadline)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .background(Color(white: 0.11), in: .rect(cornerRadius: 18))
             }
         }
     }
@@ -346,7 +443,7 @@ struct RecipeView: View {
     private func headerBar(_ jump: @escaping (PageSection) -> Void) -> some View {
         VStack(spacing: 6) {
             // Two centred lines between the back and menu buttons, in the navigation bar's row.
-            Text(recipe.name)
+            Text(recipe.displayName)
                 .font(.subheadline.weight(.semibold))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -371,7 +468,7 @@ struct RecipeView: View {
             // The top of the photo, blurred and tinted, as behind Apple's header (recording 13).
             ZStack(alignment: .top) {
                 palette.hero
-                if let image = catalogue.image(for: recipe) {
+                if let image = heroImage ?? catalogue.image(for: recipe, variant: .hero) {
                     // Inside an overlay so the photo's height doesn't make the header taller.
                     Color.clear.overlay(alignment: .top) {
                         Image(uiImage: image)
@@ -384,6 +481,8 @@ struct RecipeView: View {
                 palette.hero.opacity(0.45)
             }
             .clipped()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
             .ignoresSafeArea(edges: .top)
         }
     }
@@ -391,10 +490,28 @@ struct RecipeView: View {
     private var moreMenu: some View {
         Menu {
             ShareLink(item: shareText) { Label("Share Recipe", systemImage: "square.and.arrow.up") }
-            Button { saved.toggle() } label: { Label(saved ? "Unsave Recipe" : "Save Recipe", systemImage: "bookmark") }
+            Button { catalogue.toggleFavorite(recipe.id) } label: {
+                Label(saved ? "Unsave Recipe" : "Save Recipe", systemImage: saved ? "bookmark.fill" : "bookmark")
+            }
+            Menu {
+                ForEach(1...5, id: \.self) { stars in
+                    Button {
+                        catalogue.setRating(stars, for: recipe.id)
+                    } label: {
+                        Label(String(repeating: "★", count: stars), systemImage: rating == stars ? "checkmark" : "star")
+                    }
+                }
+                if rating != nil {
+                    Button("Clear Rating", role: .destructive) { catalogue.setRating(nil, for: recipe.id) }
+                }
+            } label: {
+                Label(rating.map { "Rated \($0)/5" } ?? "Rate Recipe", systemImage: "star")
+            }
             Divider()
             Button { cooking = true } label: { Label("Start Cooking", systemImage: "frying.pan") }
-            Button { cookedOn = Date.now.timeIntervalSince1970 } label: { Label("Mark as Cooked", systemImage: "checkmark.seal") }
+            Button { catalogue.markCooked(recipe.id, servings: recipe.baseServings) } label: {
+                Label("Mark as Cooked", systemImage: "checkmark.seal")
+            }
             Button { editingNote = true } label: { Label("Add Notes", systemImage: "note.text") }
         } label: {
             Image(systemName: "ellipsis")
@@ -422,9 +539,9 @@ enum PageSection: CaseIterable {
     }
 }
 
-/// The Apple News notes sheet (12).
+/// The Apple News notes sheet (12) — adds a shared household note.
 struct NoteSheet: View {
-    @Binding var note: String
+    let onSave: (String) -> Void
     @State private var draft = ""
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
@@ -439,7 +556,7 @@ struct NoteSheet: View {
                 .padding(16)
                 .overlay(alignment: .topLeading) {
                     if draft.isEmpty {
-                        Text("Start writing…").foregroundStyle(.tertiary).padding(.horizontal, 33).padding(.top, 36).allowsHitTesting(false)
+                        Text("Add a note for your household…").foregroundStyle(.tertiary).padding(.horizontal, 33).padding(.top, 36).allowsHitTesting(false)
                     }
                 }
                 .navigationTitle("Add Notes")
@@ -450,13 +567,14 @@ struct NoteSheet: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(role: .confirm) {
-                            note = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+                            if !text.isEmpty { onSave(text) }
                             dismiss()
                         } label: { Image(systemName: "checkmark") }
                     }
                 }
         }
-        .onAppear { draft = note; focused = true }
+        .onAppear { focused = true }
     }
 }
 

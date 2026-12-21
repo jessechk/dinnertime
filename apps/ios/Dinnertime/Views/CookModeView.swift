@@ -29,6 +29,7 @@ struct CookModeView: View {
                 .ignoresSafeArea()
         }
         .overlay(alignment: .bottom) { TimerPills() }
+        .timerPickerSheet()
         .preferredColorScheme(.dark)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -70,14 +71,20 @@ struct CookModeView: View {
 
     private var steps: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 56) {
+            LazyVStack(alignment: .leading, spacing: 40) {
                 ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
-                    VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 14) {
                         Text("STEP \(index + 1)")
-                            .font(.title3.weight(.bold))
+                            .font(.callout.weight(.bold))
                             .foregroundStyle(palette.accent)
-                        StepText(text: step.text, keywords: recipe.keywords(for: step), size: 32, timerLabel: "Step \(index + 1)")
-                        StepIngredients(recipe: recipe, step: step, accent: palette.accent, size: 21)
+                        StepText(
+                            text: step.text,
+                            keywords: recipe.keywords(for: step),
+                            size: 24,
+                            timerLabel: "Step \(index + 1)",
+                            chipScope: recipe.id
+                        )
+                        StepIngredients(recipe: recipe, step: step, accent: .white, barColor: .white.opacity(0.28), size: 17)
                         if index == recipe.steps.count - 1 { cookedButton.padding(.top, 24) }
                     }
                     .id(index)
@@ -115,10 +122,10 @@ struct CookModeView: View {
             VStack(spacing: 12) {
                 ForEach(Array(recipe.ingredients.enumerated()), id: \.offset) { _, item in
                     Text(item.display)
-                        .font(.title3)
+                        .font(.body)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 18)
+                        .padding(.horizontal, 18)
+                        .padding(.vertical, 15)
                         .background(.white.opacity(0.1), in: .rect(cornerRadius: 20))
                 }
             }
