@@ -29,12 +29,15 @@ npm run dev
    ```bash
    npm run db:migrate:remote
    ```
-5. Build and load the recipe catalogue into D1:
+5. Build and load the recipe catalogue into D1, and upload the gzipped bundle to R2 for fast iOS initial sync:
    ```bash
    npm run seed:sql
    for f in ../build/catalogue/seed-d1/*.sql; do
      npx wrangler d1 execute dinnertime --remote --file="$f"
    done
+   npx wrangler r2 object put dinnertime-photos/catalogue/catalogue-v1.json.gz \
+     --file=../build/catalogue/catalogue-v1.json.gz \
+     --content-type=application/gzip --remote
    ```
 6. Optimize and upload the recipe photos to R2:
    ```bash
