@@ -33,12 +33,12 @@ struct MainTabView: View {
         .overlay {
             if let status = catalogue.syncStatus, catalogue.recipeCount == 0 {
                 ZStack {
-                    Color.black.opacity(0.85).ignoresSafeArea()
+                    Color(RecipePalette.pageBackground).opacity(0.9).ignoresSafeArea()
                     VStack(spacing: 16) {
                         ProgressView().scaleEffect(1.3)
                         Text(status)
                             .font(.headline)
-                            .foregroundStyle(.white)
+                            .foregroundStyle(.primary)
                     }
                     .padding(28)
                     .background(.ultraThinMaterial, in: .rect(cornerRadius: 20))

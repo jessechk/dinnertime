@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// A step's instructions as Apple News shows them: ingredient names in bold, and times
-/// ("7 minutes", "8-10 minutes") as compact tappable chips that open the Set a Timer popover
-/// and reflect idle / running / paused timer states.
+/// A step's instructions: plain text with times ("7 minutes", "8-10 minutes") rendered as compact
+/// tappable chips that open the Set a Timer sheet and reflect idle / running / paused timer states.
 struct StepText: View {
     private let tokens: [StepToken]
     let size: CGFloat
@@ -39,10 +38,10 @@ struct StepText: View {
     }
 }
 
-/// Compact inline timer chip matching Apple News+:
-/// - Idle: dark translucent pill with white border & `timer` icon -> opens "Set a Timer" popover
-/// - Running: solid orange pill with white text & `timer` icon -> opens Pause / Restart / Cancel menu
-/// - Paused: dark translucent pill with white border & `pause.circle.fill` icon -> opens Resume / Restart / Cancel menu
+/// Compact inline timer chip:
+/// - Idle: subtle neutral pill with border & `timer` icon -> opens "Set a Timer" sheet
+/// - Running / Alerting: solid app bronze pill with high-contrast text & icon -> opens Pause / Restart / Cancel menu
+/// - Paused: subtle neutral pill with border & `pause.circle.fill` icon -> opens Resume / Restart / Cancel menu
 private struct TimerChip: View {
     let chipKey: String
     let label: String
@@ -51,6 +50,7 @@ private struct TimerChip: View {
     let size: CGFloat
 
     @Environment(CookTimers.self) private var timers
+    @Environment(\.colorScheme) private var colorScheme
 
     private var active: CookTimers.Entry? { timers.entry(for: chipKey) }
 
@@ -76,22 +76,26 @@ private struct TimerChip: View {
     }
 
     private var pillLabel: some View {
-        HStack(spacing: max(3, size * 0.2)) {
+        let activeFill = isRunning || isAlerting
+        return HStack(spacing: max(3, size * 0.2)) {
             Image(systemName: iconName)
                 .font(.system(size: size * 0.82, weight: .semibold))
             Text(label)
                 .font(.system(size: size * 0.86, weight: .bold))
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(activeFill ? Color(RecipePalette.onBronze) : Color.primary)
         .padding(.horizontal, max(8, size * 0.42))
         .padding(.vertical, max(2, size * 0.08))
         .background(
-            (isRunning || isAlerting) ? Color.orange : Color.white.opacity(0.08),
+            activeFill ? Color(RecipePalette.bronze) : Color.primary.opacity(colorScheme == .dark ? 0.08 : 0.06),
             in: Capsule()
         )
         .overlay {
-            if !isRunning && !isAlerting {
-                Capsule().strokeBorder(.white.opacity(isPaused ? 0.48 : 0.35), lineWidth: 1)
+            if !activeFill {
+                Capsule().strokeBorder(
+                    Color.primary.opacity(isPaused ? (colorScheme == .dark ? 0.48 : 0.45) : (colorScheme == .dark ? 0.35 : 0.25)),
+                    lineWidth: 1
+                )
             }
         }
     }
@@ -255,7 +259,7 @@ struct StepIngredients: View {
                     let amount = Text(parts.amount.isEmpty ? "" : parts.amount + "  ").foregroundStyle(accent).fontWeight(.semibold)
                     Text("\(amount)\(parts.name)")
                         .font(.system(size: size))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(accent.opacity(0.85))
                 }
             }
             .padding(.leading, 12)

@@ -50,7 +50,7 @@ struct RecipeView: View {
         .scrollIndicators(.hidden)
         // No fade at the top edge: keep the photo sharp all the way under the status bar.
         .scrollEdgeEffectHidden(true, for: .top)
-        .background(Color.black)
+        .background(Color(RecipePalette.pageBackground))
         .ignoresSafeArea(edges: .top)
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { screenHeight = $0 }
         .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, y in
@@ -91,12 +91,12 @@ struct RecipeView: View {
                     .transition(.opacity)
             }
         }
-        .background(Color.black)
+        .background(Color(RecipePalette.pageBackground))
         .overlay(alignment: .bottom) { TimerPills() }
         .timerPickerSheet()
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu.tint(.white) } }
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
         .fullScreenCover(isPresented: $cooking) {
             CookModeView(
                 recipe: recipe,
@@ -252,6 +252,7 @@ struct RecipeView: View {
         .padding(.top, 8)
         .padding(.bottom, 28)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .environment(\.colorScheme, .dark)
     }
 
     private var content: some View {
@@ -265,8 +266,8 @@ struct RecipeView: View {
         .padding(.top, 28)
         .padding(.bottom, 120)
         .frame(maxWidth: .infinity, alignment: .leading)
-        // Extends below the page so pulling past the end shows black, not the photo.
-        .background(alignment: .top) { Color.black.padding(.bottom, -2000) }
+        // Extends below the page so pulling past the end shows the page background, not the photo.
+        .background(alignment: .top) { Color(RecipePalette.pageBackground).padding(.bottom, -2000) }
     }
 
     private var sourceLine: String {
@@ -320,7 +321,7 @@ struct RecipeView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
-            .background(Color(white: 0.11), in: .rect(cornerRadius: 16))
+            .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 16))
     }
 
     // MARK: Directions (05, 06)
@@ -332,14 +333,14 @@ struct RecipeView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("STEP \(index + 1)")
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(palette.pageAccent)
                     StepText(
                         text: step.text,
                         keywords: recipe.keywords(for: step),
                         timerLabel: "Step \(index + 1)",
                         chipScope: recipe.id
                     )
-                    StepIngredients(recipe: recipe, step: step, accent: .white, barColor: .white.opacity(0.28))
+                    StepIngredients(recipe: recipe, step: step, accent: .primary, barColor: .primary.opacity(0.24))
                 }
             }
         }
@@ -358,13 +359,13 @@ struct RecipeView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(item.authorName)
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.accent)
+                        .foregroundStyle(palette.pageAccent)
                     Text(item.body)
                         .font(.subheadline)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(18)
-                .background(Color(white: 0.11), in: .rect(cornerRadius: 18))
+                .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 18))
             }
         }
     }
@@ -379,7 +380,7 @@ struct RecipeView: View {
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-                .background(Color(white: 0.11), in: .capsule)
+                .background(Color(RecipePalette.actionButtonBackground), in: .capsule)
         }
         .buttonStyle(.plain)
     }
@@ -407,12 +408,12 @@ struct RecipeView: View {
 
     private func infoCard(_ title: String, _ body: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(palette.accent)
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(palette.pageAccent)
             Text(body).font(.subheadline)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Color(white: 0.11), in: .rect(cornerRadius: 18))
+        .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 18))
     }
 
     private func sectionTitle(_ title: String, _ subtitle: String?) -> some View {
@@ -464,6 +465,7 @@ struct RecipeView: View {
         }
         .padding(.bottom, 10)
         .frame(maxWidth: .infinity)
+        .foregroundStyle(.white)
         .background {
             // The top of the photo, blurred and tinted, as behind Apple's header (recording 13).
             ZStack(alignment: .top) {
@@ -552,7 +554,7 @@ struct NoteSheet: View {
                 .focused($focused)
                 .scrollContentBackground(.hidden)
                 .padding(12)
-                .background(Color(white: 0.15), in: .rect(cornerRadius: 22))
+                .background(Color(RecipePalette.chipBackground), in: .rect(cornerRadius: 22))
                 .padding(16)
                 .overlay(alignment: .topLeading) {
                     if draft.isEmpty {

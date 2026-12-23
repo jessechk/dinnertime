@@ -62,6 +62,8 @@ struct DinnertimeTimersBundle: WidgetBundle {
 }
 
 struct CookTimerLiveActivity: Widget {
+    private let accent = Color(red: 0xD4 / 255, green: 0xA3 / 255, blue: 0x6A / 255)
+
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: AlarmAttributes<CookTimerMetadata>.self) { context in
             // Lock Screen / Notification Banner presentation
@@ -74,7 +76,7 @@ struct CookTimerLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     countdownText(mode: context.state.mode, font: .title2.weight(.semibold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(accent)
                         .padding(.trailing, 4)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -89,11 +91,11 @@ struct CookTimerLiveActivity: Widget {
                 compactIcon(mode: context.state.mode)
             } compactTrailing: {
                 countdownText(mode: context.state.mode, font: .caption.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(accent)
             } minimal: {
                 compactIcon(mode: context.state.mode)
             }
-            .keylineTint(.orange)
+            .keylineTint(accent)
         }
     }
 
@@ -107,7 +109,7 @@ struct CookTimerLiveActivity: Widget {
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
                 countdownText(mode: context.state.mode, font: .title.weight(.semibold))
-                    .foregroundStyle(.orange)
+                    .foregroundStyle(accent)
             }
             Spacer(minLength: 0)
         }
@@ -123,18 +125,18 @@ struct CookTimerLiveActivity: Widget {
                 Button(intent: ResumeCookTimerIntent(alarmID: idString)) {
                     Image(systemName: "play.fill")
                         .font(.callout.weight(.bold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(accent)
                         .frame(width: 36, height: 36)
-                        .background(.orange.opacity(0.22), in: Circle())
+                        .background(accent.opacity(0.22), in: Circle())
                 }
                 .buttonStyle(.plain)
             } else {
                 Button(intent: PauseCookTimerIntent(alarmID: idString)) {
                     Image(systemName: "pause.fill")
                         .font(.callout.weight(.bold))
-                        .foregroundStyle(.orange)
+                        .foregroundStyle(accent)
                         .frame(width: 36, height: 36)
-                        .background(.orange.opacity(0.22), in: Circle())
+                        .background(accent.opacity(0.22), in: Circle())
                 }
                 .buttonStyle(.plain)
             }
@@ -155,19 +157,19 @@ struct CookTimerLiveActivity: Widget {
         switch mode {
         case .paused:
             Image(systemName: "pause.circle")
-                .foregroundStyle(.orange)
+                .foregroundStyle(accent)
                 .font(.body.weight(.semibold))
         case .alert:
             Image(systemName: "bell.fill")
-                .foregroundStyle(.orange)
+                .foregroundStyle(accent)
                 .font(.body.weight(.semibold))
         case .countdown:
             Image(systemName: "timer")
-                .foregroundStyle(.orange)
+                .foregroundStyle(accent)
                 .font(.body.weight(.semibold))
         @unknown default:
             Image(systemName: "timer")
-                .foregroundStyle(.orange)
+                .foregroundStyle(accent)
         }
     }
 

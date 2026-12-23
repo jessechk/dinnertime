@@ -56,6 +56,7 @@ struct RecipeListView: View {
                     }
                 }
             }
+            .background(Color(RecipePalette.pageBackground))
             .searchable(text: $searchText, prompt: "Search recipes or ingredients")
             .navigationTitle(title)
             .navigationDestination(for: Recipe.self) { RecipeView(recipe: $0) }
@@ -112,7 +113,7 @@ struct RecipeListView: View {
                         selectedCuisine = nil
                     }
                     .font(.footnote.weight(.semibold))
-                    .foregroundStyle(Color(RecipePalette.green))
+                    .foregroundStyle(Color(RecipePalette.bronze))
                     .padding(.horizontal, 6)
                 }
             }
@@ -129,8 +130,8 @@ struct RecipeListView: View {
         .font(.footnote.weight(.semibold))
         .padding(.horizontal, 12)
         .padding(.vertical, 7)
-        .background(active ? Color(RecipePalette.green) : Color(white: 0.14), in: .capsule)
-        .foregroundStyle(active ? .black : .white)
+        .background(active ? Color(RecipePalette.bronze) : Color(RecipePalette.chipBackground), in: .capsule)
+        .foregroundStyle(active ? Color(RecipePalette.onBronze) : Color.primary)
     }
 }
 
@@ -148,7 +149,7 @@ private struct RecipeCard: View {
                         Image(uiImage: image).resizable().scaledToFill()
                     }
                 }
-                .background(Color(white: 0.14))
+                .background(Color(RecipePalette.chipBackground))
                 .clipShape(.rect(cornerRadius: 16))
                 .overlay(alignment: .topTrailing) {
                     if catalogue.isFavorite(recipe.id) {

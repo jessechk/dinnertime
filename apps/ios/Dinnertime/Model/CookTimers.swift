@@ -180,7 +180,7 @@ final class CookTimers {
         let attributes = AlarmAttributes(
             presentation: presentation,
             metadata: CookTimerMetadata(chipKey: chipKey, label: label),
-            tintColor: .orange
+            tintColor: Color(RecipePalette.bronze)
         )
         let config = AlarmManager.AlarmConfiguration.timer(
             duration: TimeInterval(seconds),
@@ -250,7 +250,7 @@ struct TimerPills: View {
 
                         HStack(spacing: 10) {
                             Image(systemName: left == 0 ? "bell.fill" : (isPaused ? "pause.circle.fill" : "timer"))
-                                .foregroundStyle(isPaused ? Color.white : Color.orange)
+                                .foregroundStyle(isPaused ? Color.primary : Color(RecipePalette.bronze))
                                 .symbolEffect(.bounce, options: .repeating, isActive: left == 0)
                             Text(left == 0 ? "Done" : formatTime(left))
                                 .monospacedDigit()
@@ -362,7 +362,7 @@ private struct SetTimerDialog: View {
             ZStack {
                 // Center selection capsule highlight matching Apple News+
                 Capsule()
-                    .fill(.white.opacity(0.14))
+                    .fill(Color.primary.opacity(0.10))
                     .frame(height: 38)
                     .padding(.horizontal, 20)
 
@@ -388,10 +388,10 @@ private struct SetTimerDialog: View {
             } label: {
                 Text("Set Timer")
                     .font(.headline)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Color(RecipePalette.onBronze))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(Color.orange, in: Capsule())
+                    .background(Color(RecipePalette.bronze), in: Capsule())
             }
             .buttonStyle(.plain)
             .disabled(totalSeconds == 0)
@@ -399,7 +399,6 @@ private struct SetTimerDialog: View {
             .padding(.horizontal, 20)
         }
         .frame(maxWidth: .infinity)
-        .preferredColorScheme(.dark)
     }
 }
 
@@ -442,7 +441,7 @@ private struct WheelColumn: View {
                     Text("\(value)")
                         .font(.system(size: 23, weight: value == selection ? .medium : .regular))
                         .monospacedDigit()
-                        .foregroundStyle(value == selection ? .white : .white.opacity(0.45))
+                        .foregroundStyle(value == selection ? Color.primary : Color.primary.opacity(0.42))
                         .frame(width: 44, height: rowHeight, alignment: .trailing)
                         .offset(x: -24)
                         .frame(maxWidth: .infinity)
@@ -488,7 +487,7 @@ private struct WheelColumn: View {
         .overlay {
             Text(unit)
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .frame(width: 48, alignment: .leading)
                 .offset(x: 28)
                 .allowsHitTesting(false)

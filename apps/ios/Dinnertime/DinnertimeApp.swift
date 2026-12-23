@@ -17,8 +17,7 @@ struct DinnertimeApp: App {
             }
             .environment(catalogue)
             .environment(timers)
-            .tint(Color(RecipePalette.green))
-            .preferredColorScheme(.dark)
+            .tint(Color(RecipePalette.bronze))
             .task(id: catalogue.isSignedIn) {
                 if catalogue.isSignedIn {
                     await catalogue.syncAll()

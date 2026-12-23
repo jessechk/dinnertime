@@ -17,7 +17,7 @@ struct SignInView: View {
                     VStack(spacing: 8) {
                         Image(systemName: "fork.knife.circle.fill")
                             .font(.system(size: 64))
-                            .foregroundStyle(Color(RecipePalette.green))
+                            .foregroundStyle(Color(RecipePalette.bronze))
                         Text("Dinnertime")
                             .font(.largeTitle.bold())
                         Text(isJoining ? "Join your family's household" : "Sign in to your family's recipes")
@@ -32,10 +32,10 @@ struct SignInView: View {
                                 .textInputAutocapitalization(.never)
                                 .autocorrectionDisabled()
                                 .padding(14)
-                                .background(Color(white: 0.14), in: .rect(cornerRadius: 14))
+                                .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 14))
                             TextField("Your name", text: $displayName)
                                 .padding(14)
-                                .background(Color(white: 0.14), in: .rect(cornerRadius: 14))
+                                .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 14))
                         }
 
                         TextField("Email", text: $email)
@@ -43,11 +43,11 @@ struct SignInView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .padding(14)
-                            .background(Color(white: 0.14), in: .rect(cornerRadius: 14))
+                            .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 14))
 
                         SecureField("Password", text: $password)
                             .padding(14)
-                            .background(Color(white: 0.14), in: .rect(cornerRadius: 14))
+                            .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 14))
                     }
 
                     if let errorMessage {
@@ -61,14 +61,14 @@ struct SignInView: View {
                         Task { await submit() }
                     } label: {
                         HStack {
-                            if busy { ProgressView().tint(.black) }
+                            if busy { ProgressView().tint(Color(RecipePalette.onBronze)) }
                             Text(isJoining ? "Join Household" : "Sign In")
                                 .font(.headline)
                         }
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 15)
-                        .background(Color(RecipePalette.green), in: .rect(cornerRadius: 14))
-                        .foregroundStyle(.black)
+                        .background(Color(RecipePalette.bronze), in: .rect(cornerRadius: 14))
+                        .foregroundStyle(Color(RecipePalette.onBronze))
                     }
                     .disabled(busy || email.isEmpty || password.isEmpty || (isJoining && (inviteCode.isEmpty || displayName.isEmpty)))
 
@@ -79,11 +79,11 @@ struct SignInView: View {
                         }
                     }
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(Color(RecipePalette.green))
+                    .foregroundStyle(Color(RecipePalette.bronze))
                 }
                 .padding(24)
             }
-            .background(Color.black)
+            .background(Color(RecipePalette.pageBackground))
         }
     }
 
