@@ -10,6 +10,7 @@ struct CookModeView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(Catalogue.self) private var catalogue
+    @Namespace private var tabNamespace
     @State private var tab: Tab = .directions
     @State private var currentStep: Int? = 0
 
@@ -37,11 +38,7 @@ struct CookModeView: View {
     private var header: some View {
         VStack(spacing: 10) {
             ZStack {
-                Picker("Show", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .frame(width: 240)
+                glassTabPicker
                 HStack {
                     Spacer()
                     Button { dismiss() } label: {
@@ -52,20 +49,45 @@ struct CookModeView: View {
                     .accessibilityLabel("Close cook mode")
                 }
             }
-            VStack(spacing: 2) {
-                if tab == .directions, let currentStep {
-                    Text("Step \(currentStep + 1) of \(recipe.steps.count)").font(.headline)
-                }
-                Text(recipe.name)
-                    .font(tab == .directions ? .subheadline : .headline)
-                    .foregroundStyle(tab == .directions ? palette.accent : .white)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 24)
+            Text(recipe.displayName)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 24)
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 12)
+    }
+
+    private var glassTabPicker: some View {
+        GlassEffectContainer(spacing: 4) {
+            HStack(spacing: 2) {
+                ForEach(Tab.allCases, id: \.self) { item in
+                    let selected = tab == item
+                    Button {
+                        withAnimation(.snappy(duration: 0.25)) { tab = item }
+                    } label: {
+                        Text(item.rawValue)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(selected ? .white : .white.opacity(0.75))
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 9)
+                            .background {
+                                if selected {
+                                    Capsule()
+                                        .fill(.white.opacity(0.18))
+                                        .matchedGeometryEffect(id: "cookModeTab", in: tabNamespace)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(4)
+            .glassEffect(.regular.interactive(), in: .capsule)
+        }
     }
 
     private var steps: some View {
