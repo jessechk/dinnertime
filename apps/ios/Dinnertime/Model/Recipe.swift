@@ -28,7 +28,6 @@ struct Recipe: Codable, Identifiable, Hashable {
     var timeText: String { timeMinutes.map { "\($0) mins" } ?? "–" }
 
     var resolvedPhotoId: String? { photoKey ?? (photo?.file != nil ? id : nil) }
-
 }
 
 struct Dietary: Codable, Hashable {
@@ -102,13 +101,28 @@ struct HouseholdMember: Codable, Identifiable, Hashable {
 }
 
 extension StepUse {
-    /// Splits "1 (16 oz) jar Alfredo sauce" into amount and name, using the ingredient's name when known.
+    private static let leadingAmountPattern = try! NSRegularExpression(
+        pattern: #"^((?:about\s+)?(?:\d+(?:[.,]\d+)?(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?(?:\s+[¼½¾⅓⅔⅛⅜⅝⅞])?|[¼½¾⅓⅔⅛⅜⅝⅞])(?:\s*\([^)]+\))?(?:\s+(?:fl\.?\s*oz|cups?|tbsp|tsp|oz|lbs?|g|kg|ml|l|cloves?|cans?|jars?|pkgs?|packages?|bunche?s?|stalks?|slices?|sprigs?|pinch(?:es)?|dash(?:es)?|heads?|bags?|boxes?|bottles?|strips?|fillets?|pieces?|sheets?|ears?|links?|loaves?|sticks?)\b(?:\s*\([^)]+\))?)?)\s+(.+)$"#,
+        options: [.caseInsensitive]
+    )
+
+    /// Splits "1 (16 oz) jar alfredo sauce" or "4 ½ cups water" into boldable amount and ingredient name.
     func parts(in recipe: Recipe) -> (amount: String, name: String) {
         if let index = ingredient, recipe.ingredients.indices.contains(index) {
             let name = recipe.ingredients[index].name
-            if display.hasSuffix(name) {
-                let amount = display.dropLast(name.count).trimmingCharacters(in: .whitespaces)
-                return (amount, name)
+            if let range = display.range(of: name, options: [.anchored, .backwards, .caseInsensitive]) {
+                let amount = display[..<range.lowerBound].trimmingCharacters(in: .whitespaces)
+                if !amount.isEmpty {
+                    return (amount, String(display[range]))
+                }
+            }
+        }
+        let ns = display as NSString
+        if let match = Self.leadingAmountPattern.firstMatch(in: display, range: NSRange(location: 0, length: ns.length)) {
+            let amount = ns.substring(with: match.range(at: 1)).trimmingCharacters(in: .whitespaces)
+            let rest = ns.substring(with: match.range(at: 2)).trimmingCharacters(in: .whitespaces)
+            if !amount.isEmpty && !rest.isEmpty {
+                return (amount, rest)
             }
         }
         return ("", display)
