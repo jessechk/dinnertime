@@ -163,10 +163,7 @@ private struct RecipeCard: View {
                 }
             Text(recipe.displayName)
                 .font(.subheadline.weight(.semibold))
-                .lineLimit(2, reservesSpace: true)
-            Text(recipe.timeText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .lineLimit(3, reservesSpace: true)
         }
         .task(id: recipe.id) {
             thumb = await catalogue.loadImage(for: recipe, variant: .thumb)
