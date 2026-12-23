@@ -528,33 +528,56 @@ async function handleAuthed(request: Request, env: Env, url: URL, auth: AuthCont
     }
   }
 
-  // Notes (shared per household, shows author)
+  // Notes (single shared cross-household note per recipe)
   const notesMatch = pathname.match(/^\/api\/notes\/([a-z0-9-]+)$/);
   if (notesMatch) {
     const recipeId = notesMatch[1]!;
     if (request.method === 'GET') {
       const { results } = await env.DB.prepare(
-        `SELECT n.id, n.recipe_id, n.body, n.created_at, n.updated_at, m.display_name as author_name
+        `SELECT n.id, n.recipe_id, n.body, n.created_at, n.updated_at
          FROM notes n
-         JOIN members m ON m.id = n.author_id
          WHERE n.household_id = ? AND n.recipe_id = ? AND n.deleted_at IS NULL
-         ORDER BY n.created_at DESC`
+         ORDER BY n.updated_at DESC
+         LIMIT 1`
       )
         .bind(auth.householdId, recipeId)
         .all();
       return json({ notes: results });
     }
-    if (request.method === 'POST') {
+    if (request.method === 'POST' || request.method === 'PUT') {
       const body = await readJson<{ body?: string }>(request);
-      if (!body?.body?.trim()) return error('body is required');
-      const id = crypto.randomUUID();
+      const trimmed = body?.body?.trim() ?? '';
       const now = nowIso();
+      if (!trimmed) {
+        await env.DB.prepare(
+          'UPDATE notes SET deleted_at = ?, updated_at = ? WHERE household_id = ? AND recipe_id = ? AND deleted_at IS NULL'
+        )
+          .bind(now, now, auth.householdId, recipeId)
+          .run();
+        return json({ ok: true, deletedAt: now });
+      }
+      // Replace any previous notes for this recipe so only one household note exists.
+      await env.DB.prepare(
+        'UPDATE notes SET deleted_at = ?, updated_at = ? WHERE household_id = ? AND recipe_id = ? AND deleted_at IS NULL'
+      )
+        .bind(now, now, auth.householdId, recipeId)
+        .run();
+      const id = crypto.randomUUID();
       await env.DB.prepare(
         'INSERT INTO notes (id, household_id, recipe_id, author_id, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
       )
-        .bind(id, auth.householdId, recipeId, auth.memberId, body.body.trim(), now, now)
+        .bind(id, auth.householdId, recipeId, auth.memberId, trimmed, now, now)
         .run();
-      return json({ id, recipeId, body: body.body.trim(), authorName: auth.displayName, updatedAt: now }, 201);
+      return json({ id, recipeId, body: trimmed, updatedAt: now }, 201);
+    }
+    if (request.method === 'DELETE') {
+      const now = nowIso();
+      await env.DB.prepare(
+        'UPDATE notes SET deleted_at = ?, updated_at = ? WHERE household_id = ? AND recipe_id = ? AND deleted_at IS NULL'
+      )
+        .bind(now, now, auth.householdId, recipeId)
+        .run();
+      return json({ ok: true });
     }
   }
 
