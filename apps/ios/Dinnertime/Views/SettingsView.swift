@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(Catalogue.self) private var catalogue
+    @AppStorage("appearanceMode") private var appearanceMode: AppearanceMode = .auto
     @State private var inviteCode: String?
     @State private var inviteError: String?
     @State private var creatingInvite = false
@@ -22,6 +23,15 @@ struct SettingsView: View {
                             Text("Metric (g, ml)").tag("metric")
                         }
                     }
+                }
+
+                Section("Appearance") {
+                    Picker("Appearance", selection: $appearanceMode) {
+                        ForEach(AppearanceMode.allCases) { mode in
+                            Text(mode.title).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
                 }
 
                 Section("Household") {
@@ -84,6 +94,8 @@ struct SettingsView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Color(RecipePalette.pageBackground))
             .navigationTitle("Settings")
         }
     }
