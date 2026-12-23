@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Main 4-tab navigation in the requested order: Meal Plan, Groceries, Saved, Settings.
+/// Main 4-tab navigation: Meal Plan, Recipes, Groceries, Settings.
 struct MainTabView: View {
     @Environment(Catalogue.self) private var catalogue
 
@@ -9,6 +9,10 @@ struct MainTabView: View {
             Tab("Meal Plan", systemImage: "calendar") {
                 // Stage 3: browse/search all 2,476 recipes here; Stage 4 adds the Mon-Sun calendar on top.
                 RecipeListView(title: "Meal Plan", favoritesOnly: false)
+            }
+
+            Tab("Recipes", systemImage: "book.closed") {
+                RecipeListView(title: "Recipes", favoritesOnly: true)
             }
 
             Tab("Groceries", systemImage: "cart") {
@@ -20,10 +24,6 @@ struct MainTabView: View {
                     )
                     .navigationTitle("Groceries")
                 }
-            }
-
-            Tab("Saved", systemImage: "bookmark.fill") {
-                RecipeListView(title: "Saved", favoritesOnly: true)
             }
 
             Tab("Settings", systemImage: "gearshape") {
