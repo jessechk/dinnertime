@@ -79,7 +79,6 @@ struct CookModeView: View {
                             .foregroundStyle(palette.accent)
                         StepText(
                             text: step.text,
-                            keywords: recipe.keywords(for: step),
                             size: 24,
                             timerLabel: "Step \(index + 1)",
                             chipScope: recipe.id

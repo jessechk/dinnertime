@@ -29,18 +29,6 @@ struct Recipe: Codable, Identifiable, Hashable {
 
     var resolvedPhotoId: String? { photoKey ?? (photo?.file != nil ? id : nil) }
 
-    /// Words from the ingredient names that a step's text is likely to mention, for bolding (as Apple News does).
-    func keywords(for step: Step) -> Set<String> {
-        var words = Set<String>()
-        for use in step.uses {
-            guard let index = use.ingredient, ingredients.indices.contains(index) else { continue }
-            let name = ingredients[index].name.lowercased()
-                .components(separatedBy: ",")[0]
-                .components(separatedBy: " or ")[0]
-            if let last = name.split(separator: " ").last { words.insert(String(last)) }
-        }
-        return words
-    }
 }
 
 struct Dietary: Codable, Hashable {

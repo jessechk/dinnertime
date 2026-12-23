@@ -336,7 +336,6 @@ struct RecipeView: View {
                         .foregroundStyle(palette.pageAccent)
                     StepText(
                         text: step.text,
-                        keywords: recipe.keywords(for: step),
                         timerLabel: "Step \(index + 1)",
                         chipScope: recipe.id
                     )

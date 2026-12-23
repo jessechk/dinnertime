@@ -8,8 +8,8 @@ struct StepText: View {
     let timerLabel: String
     let chipScope: String
 
-    init(text: String, keywords: Set<String>, size: CGFloat = 17, timerLabel: String = "Timer", chipScope: String = "") {
-        self.tokens = StepToken.parse(text, keywords: keywords)
+    init(text: String, size: CGFloat = 17, timerLabel: String = "Timer", chipScope: String = "") {
+        self.tokens = StepToken.parse(text)
         self.size = size
         self.timerLabel = timerLabel
         self.chipScope = chipScope
@@ -19,9 +19,9 @@ struct StepText: View {
         WordFlow(spacing: size * 0.26, lineSpacing: size * 0.14) {
             ForEach(Array(tokens.enumerated()), id: \.offset) { idx, token in
                 switch token {
-                case let .word(word, bold, attached):
+                case let .word(word, attached):
                     Text(word)
-                        .font(.system(size: size, weight: bold ? .bold : .regular))
+                        .font(.system(size: size))
                         .layoutValue(key: AttachedToPrevious.self, value: attached)
                 case let .time(label, seconds, attached):
                     TimerChip(
@@ -150,14 +150,14 @@ private struct TimerChip: View {
 }
 
 enum StepToken: Hashable {
-    case word(String, bold: Bool, attached: Bool)
+    case word(String, attached: Bool)
     case time(String, seconds: Int, attached: Bool)
 
     private static let timePattern = try! NSRegularExpression(
         pattern: #"(\d+)(?:\s*(?:-|–|to)\s*(\d+))?\s*(minutes?|mins?|hours?|hrs?|seconds?|secs?)\b"#,
         options: [.caseInsensitive])
 
-    static func parse(_ text: String, keywords: Set<String>) -> [StepToken] {
+    static func parse(_ text: String) -> [StepToken] {
         var tokens: [StepToken] = []
         let ns = text as NSString
         var cursor = 0
@@ -166,10 +166,8 @@ enum StepToken: Hashable {
         func addWords(_ segment: String) {
             let startsWithSpace = segment.first?.isWhitespace ?? true
             for (i, word) in segment.split(whereSeparator: \.isWhitespace).enumerated() {
-                let bare = word.lowercased().trimmingCharacters(in: .punctuationCharacters)
-                let bold = keywords.contains(bare) || keywords.contains(bare + "s") || (bare.hasSuffix("s") && keywords.contains(String(bare.dropLast())))
                 let attached = i == 0 && !startsWithSpace && (attachNext || !tokens.isEmpty)
-                tokens.append(.word(String(word), bold: bold, attached: attached))
+                tokens.append(.word(String(word), attached: attached))
             }
             attachNext = false
         }
