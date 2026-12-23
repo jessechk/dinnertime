@@ -133,7 +133,6 @@ struct APIClient: Sendable {
         let favorites: [SyncFavorite]
         let ratings: [SyncRating]
         let notes: [SyncNote]
-        let cookHistory: [SyncCookHistory]
     }
 
     struct SyncFavorite: Decodable {
@@ -152,18 +151,9 @@ struct APIClient: Sendable {
     struct SyncNote: Decodable {
         let id: String
         let recipeId: String
-        let authorName: String
         let body: String
         let createdAt: String
         let updatedAt: String
-        let deletedAt: String?
-    }
-
-    struct SyncCookHistory: Decodable {
-        let id: String
-        let recipeId: String
-        let servings: Int
-        let cookedAt: String
         let deletedAt: String?
     }
 
@@ -202,27 +192,21 @@ struct APIClient: Sendable {
         }
     }
 
-    struct NoteCreated: Decodable {
+    struct NoteSaved: Decodable {
         let id: String
         let recipeId: String
         let body: String
-        let authorName: String
         let updatedAt: String
     }
 
-    func addNote(recipeId: String, body: String) async throws -> NoteCreated {
+    func saveNote(recipeId: String, body: String) async throws -> NoteSaved {
         struct Body: Encodable { let body: String }
         return try await send("/api/notes/\(recipeId)", method: "POST", body: Body(body: body))
     }
 
-    struct HistoryCreated: Decodable {
-        let id: String
-        let cookedAt: String
-    }
-
-    func markCooked(recipeId: String, servings: Int) async throws -> HistoryCreated {
-        struct Body: Encodable { let recipeId: String; let servings: Int }
-        return try await send("/api/history", method: "POST", body: Body(recipeId: recipeId, servings: servings))
+    func deleteNote(recipeId: String) async throws {
+        struct Ok: Decodable { let ok: Bool }
+        let _: Ok = try await send("/api/notes/\(recipeId)", method: "DELETE")
     }
 }
 

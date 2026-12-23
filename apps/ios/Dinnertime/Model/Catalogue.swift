@@ -125,7 +125,7 @@ final class Catalogue {
             // 3. Flush any offline mutations made while in airplane mode
             await flushPendingOps()
 
-            // 4. Delta sync household favorites, ratings, notes, cook history
+            // 4. Delta sync household favorites, ratings, and notes
             syncStatus = "Syncing household data…"
             let since = store.getMeta("last_sync_at") ?? "1970-01-01T00:00:00.000Z"
             let delta = try await client.sync(since: since)
@@ -135,15 +135,11 @@ final class Catalogue {
             for r in delta.ratings {
                 store.setRating(recipeId: r.recipeId, rating: r.deletedAt == nil ? r.rating : nil, updatedAt: r.updatedAt)
             }
-            for n in delta.notes {
-                if n.deletedAt != nil {
-                    store.deleteNote(id: n.id)
-                } else {
-                    store.upsertNote(RecipeNote(id: n.id, recipeId: n.recipeId, authorName: n.authorName, body: n.body, createdAt: n.createdAt))
-                }
-            }
-            for h in delta.cookHistory where h.deletedAt == nil {
-                store.recordCook(id: h.id, recipeId: h.recipeId, cookedAt: h.cookedAt)
+            // Keep only the latest note per recipe (cross-household single note).
+            let latestNotes = Dictionary(grouping: delta.notes, by: \.recipeId)
+                .compactMapValues { group in group.max(by: { $0.updatedAt < $1.updatedAt }) }
+            for (recipeId, n) in latestNotes {
+                store.setNote(n.deletedAt == nil ? n.body : nil, for: recipeId, updatedAt: n.updatedAt)
             }
             store.setMeta("last_sync_at", delta.serverTime)
             syncStatus = nil
@@ -170,11 +166,12 @@ final class Catalogue {
                 case "rating":
                     try await client.setRating(recipeId: op.recipeId, rating: Int(op.payload))
                 case "note":
-                    let created = try await client.addNote(recipeId: op.recipeId, body: op.payload)
-                    store.upsertNote(RecipeNote(id: created.id, recipeId: created.recipeId, authorName: created.authorName, body: created.body, createdAt: created.updatedAt))
-                case "cook":
-                    let created = try await client.markCooked(recipeId: op.recipeId, servings: Int(op.payload) ?? 4)
-                    store.recordCook(id: created.id, recipeId: op.recipeId, cookedAt: created.cookedAt)
+                    if op.payload.isEmpty {
+                        try await client.deleteNote(recipeId: op.recipeId)
+                    } else {
+                        let saved = try await client.saveNote(recipeId: op.recipeId, body: op.payload)
+                        store.setNote(saved.body, for: saved.recipeId, updatedAt: saved.updatedAt)
+                    }
                 default:
                     break
                 }
@@ -280,52 +277,28 @@ final class Catalogue {
         }
     }
 
-    func notes(for recipeId: String) -> [RecipeNote] {
+    func note(for recipeId: String) -> String? {
         _ = dataVersion
-        return store.loadNotes(for: recipeId)
+        return store.loadNote(for: recipeId)
     }
 
-    func addNote(_ text: String, for recipeId: String) {
+    func saveNote(_ text: String, for recipeId: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        let tempId = "local-\(UUID().uuidString)"
         let now = ISO8601DateFormatter().string(from: .now)
-        let author = currentUser?.displayName ?? "You"
-        store.upsertNote(RecipeNote(id: tempId, recipeId: recipeId, authorName: author, body: trimmed, createdAt: now))
+        store.setNote(trimmed.isEmpty ? nil : trimmed, for: recipeId, updatedAt: now)
         dataVersion &+= 1
 
         Task {
             do {
-                let created = try await client.addNote(recipeId: recipeId, body: trimmed)
-                store.deleteNote(id: tempId)
-                store.upsertNote(RecipeNote(id: created.id, recipeId: created.recipeId, authorName: created.authorName, body: created.body, createdAt: created.updatedAt))
-                dataVersion &+= 1
+                if trimmed.isEmpty {
+                    try await client.deleteNote(recipeId: recipeId)
+                } else {
+                    let saved = try await client.saveNote(recipeId: recipeId, body: trimmed)
+                    store.setNote(saved.body, for: saved.recipeId, updatedAt: saved.updatedAt)
+                    dataVersion &+= 1
+                }
             } catch {
                 store.enqueueOp(kind: "note", recipeId: recipeId, payload: trimmed)
-            }
-        }
-    }
-
-    func lastCookedTimestamp(for recipeId: String) -> Double {
-        _ = dataVersion
-        guard let iso = store.lastCookedAt(for: recipeId),
-              let date = ISO8601DateFormatter().date(from: iso) else { return 0 }
-        return date.timeIntervalSince1970
-    }
-
-    func markCooked(_ recipeId: String, servings: Int) {
-        let tempId = "local-\(UUID().uuidString)"
-        let now = ISO8601DateFormatter().string(from: .now)
-        store.recordCook(id: tempId, recipeId: recipeId, cookedAt: now)
-        dataVersion &+= 1
-
-        Task {
-            do {
-                let created = try await client.markCooked(recipeId: recipeId, servings: servings)
-                store.recordCook(id: created.id, recipeId: recipeId, cookedAt: created.cookedAt)
-                dataVersion &+= 1
-            } catch {
-                store.enqueueOp(kind: "cook", recipeId: recipeId, payload: String(servings))
             }
         }
     }

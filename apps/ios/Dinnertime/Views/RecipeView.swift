@@ -18,8 +18,7 @@ struct RecipeView: View {
 
     private var saved: Bool { catalogue.isFavorite(recipe.id) }
     private var rating: Int? { catalogue.rating(for: recipe.id) }
-    private var notes: [RecipeNote] { catalogue.notes(for: recipe.id) }
-    private var cookedOn: Double { catalogue.lastCookedTimestamp(for: recipe.id) }
+    private var note: String? { catalogue.note(for: recipe.id) }
     private var palette: RecipePalette {
         let _ = heroImage
         return catalogue.palette(for: recipe)
@@ -98,20 +97,11 @@ struct RecipeView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { moreMenu } }
         .fullScreenCover(isPresented: $cooking) {
-            CookModeView(
-                recipe: recipe,
-                palette: palette,
-                cookedOn: Binding(
-                    get: { cookedOn },
-                    set: { newVal in
-                        if newVal > 0 { catalogue.markCooked(recipe.id, servings: recipe.baseServings) }
-                    }
-                )
-            )
+            CookModeView(recipe: recipe, palette: palette)
         }
         .sheet(isPresented: $editingNote) {
-            NoteSheet { text in
-                catalogue.addNote(text, for: recipe.id)
+            NoteSheet(initialText: note ?? "") { text in
+                catalogue.saveNote(text, for: recipe.id)
             }
         }
     }
@@ -227,19 +217,18 @@ struct RecipeView: View {
                     .foregroundStyle(palette.accent)
             }
 
-            HStack(alignment: .top, spacing: 0) {
-                stat("Total Time", recipe.timeText)
-                Rectangle().fill(.white.opacity(0.25)).frame(width: 1, height: 38).padding(.horizontal, 18)
-                stat("Servings", "\(recipe.baseServings)")
-            }
+            Text("\(recipe.timeText) · \(recipe.baseServings) \(recipe.baseServings == 1 ? "serving" : "servings")")
+                .font(.headline)
+                .foregroundStyle(.white.opacity(0.95))
 
             HStack(spacing: 10) {
                 heroButton("Cook", "frying.pan") { cooking = true }
                 heroButton(saved ? "Saved" : "Save", saved ? "bookmark.fill" : "bookmark") {
                     catalogue.toggleFavorite(recipe.id)
                 }
-                ShareLink(item: shareText) { heroLabel("Share", "square.and.arrow.up") }
-                    .buttonStyle(.plain)
+                if note == nil {
+                    heroButton("Add Note", "note.text") { editingNote = true }
+                }
             }
 
             if let description = recipe.description, !description.isEmpty {
@@ -257,9 +246,11 @@ struct RecipeView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 36) {
+            if let note {
+                noteSection(note)
+            }
             ingredients.background(alignment: .top) { anchor(.ingredients) }
             directions.background(alignment: .top) { anchor(.directions) }
-            endButtons
             more.background(alignment: .top) { anchor(.more) }
         }
         .padding(.horizontal, 20)
@@ -270,15 +261,40 @@ struct RecipeView: View {
         .background(alignment: .top) { Color(RecipePalette.pageBackground).padding(.bottom, -2000) }
     }
 
-    private var sourceLine: String {
-        ["MEALIME", recipe.cuisine?.uppercased()].compactMap { $0 }.joined(separator: " • ")
+    private func noteSection(_ body: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("NOTES")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(palette.pageAccent)
+                Text(body)
+                    .font(.body)
+            }
+            Spacer(minLength: 0)
+            Menu {
+                Button { editingNote = true } label: {
+                    Label("Edit Note", systemImage: "pencil")
+                }
+                Button(role: .destructive) {
+                    catalogue.saveNote("", for: recipe.id)
+                } label: {
+                    Label("Remove Note", systemImage: "trash")
+                }
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 32)
+                    .background(Color(RecipePalette.chipBackground), in: .circle)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Note Options")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.footnote).foregroundStyle(palette.accent.opacity(0.85))
-            Text(value).font(.headline).foregroundStyle(.white)
-        }
+    private var sourceLine: String {
+        ["MEALIME", recipe.cuisine?.uppercased()].compactMap { $0 }.joined(separator: " • ")
     }
 
     private func heroButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
@@ -300,7 +316,7 @@ struct RecipeView: View {
 
     private var ingredients: some View {
         VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Ingredients", "Servings: \(recipe.baseServings)")
+            sectionTitle("Ingredients", "\(recipe.baseServings) \(recipe.baseServings == 1 ? "serving" : "servings")")
             ForEach(Array(recipe.ingredients.filter { !$0.staple }.enumerated()), id: \.offset) { _, item in
                 ingredientCard(item.display)
             }
@@ -328,7 +344,7 @@ struct RecipeView: View {
 
     private var directions: some View {
         VStack(alignment: .leading, spacing: 26) {
-            sectionTitle("Directions", "Total Time: \(recipe.timeText)")
+            sectionTitle("Directions", recipe.timeText)
             ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
                 VStack(alignment: .leading, spacing: 12) {
                     Text("STEP \(index + 1)")
@@ -343,45 +359,6 @@ struct RecipeView: View {
                 }
             }
         }
-    }
-
-    // MARK: End of recipe (07)
-
-    private var endButtons: some View {
-        VStack(spacing: 12) {
-            wideButton("Start Cooking", "frying.pan") { cooking = true }
-            wideButton(cookedOn > 0 ? "Cooked \(cookedDate)" : "Mark as Cooked", cookedOn > 0 ? "checkmark.seal.fill" : "checkmark.seal") {
-                catalogue.markCooked(recipe.id, servings: recipe.baseServings)
-            }
-            wideButton("Add Notes", "note.text") { editingNote = true }
-            ForEach(notes) { item in
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(item.authorName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.pageAccent)
-                    Text(item.body)
-                        .font(.subheadline)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18)
-                .background(Color(RecipePalette.cardBackground), in: .rect(cornerRadius: 18))
-            }
-        }
-    }
-
-    private var cookedDate: String {
-        Date(timeIntervalSince1970: cookedOn).formatted(.dateTime.month(.abbreviated).day())
-    }
-
-    private func wideButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-                .background(Color(RecipePalette.actionButtonBackground), in: .capsule)
-        }
-        .buttonStyle(.plain)
     }
 
     // MARK: More: cookware, nutrition, data quality
@@ -490,7 +467,6 @@ struct RecipeView: View {
 
     private var moreMenu: some View {
         Menu {
-            ShareLink(item: shareText) { Label("Share Recipe", systemImage: "square.and.arrow.up") }
             Button { catalogue.toggleFavorite(recipe.id) } label: {
                 Label(saved ? "Unsave Recipe" : "Save Recipe", systemImage: saved ? "bookmark.fill" : "bookmark")
             }
@@ -510,18 +486,12 @@ struct RecipeView: View {
             }
             Divider()
             Button { cooking = true } label: { Label("Start Cooking", systemImage: "frying.pan") }
-            Button { catalogue.markCooked(recipe.id, servings: recipe.baseServings) } label: {
-                Label("Mark as Cooked", systemImage: "checkmark.seal")
+            Button { editingNote = true } label: {
+                Label(note == nil ? "Add Note" : "Edit Note", systemImage: note == nil ? "note.text" : "pencil")
             }
-            Button { editingNote = true } label: { Label("Add Notes", systemImage: "note.text") }
         } label: {
             Image(systemName: "ellipsis")
         }
-    }
-
-    private var shareText: String {
-        ([recipe.name, ""] + recipe.ingredients.map { "• " + $0.display } + [""]
-         + recipe.steps.enumerated().map { "\($0.offset + 1). \($0.element.text)" }).joined(separator: "\n")
     }
 }
 
@@ -540,12 +510,19 @@ enum PageSection: CaseIterable {
     }
 }
 
-/// The Apple News notes sheet (12) — adds a shared household note.
+/// Cross-household single recipe note editor.
 struct NoteSheet: View {
+    let initialText: String
     let onSave: (String) -> Void
-    @State private var draft = ""
+    @State private var draft: String
     @Environment(\.dismiss) private var dismiss
     @FocusState private var focused: Bool
+
+    init(initialText: String = "", onSave: @escaping (String) -> Void) {
+        self.initialText = initialText
+        self.onSave = onSave
+        self._draft = State(initialValue: initialText)
+    }
 
     var body: some View {
         NavigationStack {
@@ -560,7 +537,7 @@ struct NoteSheet: View {
                         Text("Add a note for your household…").foregroundStyle(.tertiary).padding(.horizontal, 33).padding(.top, 36).allowsHitTesting(false)
                     }
                 }
-                .navigationTitle("Add Notes")
+                .navigationTitle(initialText.isEmpty ? "Add Note" : "Edit Note")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -568,8 +545,7 @@ struct NoteSheet: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(role: .confirm) {
-                            let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !text.isEmpty { onSave(text) }
+                            onSave(draft.trimmingCharacters(in: .whitespacesAndNewlines))
                             dismiss()
                         } label: { Image(systemName: "checkmark") }
                     }

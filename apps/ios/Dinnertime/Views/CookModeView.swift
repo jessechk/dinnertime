@@ -7,7 +7,6 @@ import UIKit
 struct CookModeView: View {
     let recipe: Recipe
     let palette: RecipePalette
-    @Binding var cookedOn: Double
 
     @Environment(\.dismiss) private var dismiss
     @Environment(Catalogue.self) private var catalogue
@@ -84,7 +83,6 @@ struct CookModeView: View {
                             chipScope: recipe.id
                         )
                         StepIngredients(recipe: recipe, step: step, accent: .white, barColor: .white.opacity(0.28), size: 17)
-                        if index == recipe.steps.count - 1 { cookedButton.padding(.top, 24) }
                     }
                     .id(index)
                     .opacity(index == (currentStep ?? 0) ? 1 : 0.3)
@@ -99,21 +97,6 @@ struct CookModeView: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id: $currentStep, anchor: .top)
         .scrollIndicators(.hidden)
-    }
-
-    private var cookedButton: some View {
-        Button {
-            cookedOn = Date.now.timeIntervalSince1970
-            UINotificationFeedbackGenerator().notificationOccurred(.success)
-            dismiss()
-        } label: {
-            Label("Mark as Cooked", systemImage: "checkmark.seal")
-                .font(.headline)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 18)
-        }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.interactive(), in: .capsule)
     }
 
     private var ingredientList: some View {

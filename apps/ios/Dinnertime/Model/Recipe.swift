@@ -76,14 +76,6 @@ struct Nutrition: Codable, Hashable {
     }
 }
 
-struct RecipeNote: Codable, Identifiable, Hashable {
-    let id: String
-    let recipeId: String
-    let authorName: String
-    let body: String
-    let createdAt: String
-}
-
 struct UserProfile: Codable, Hashable {
     let memberId: String
     let householdId: String

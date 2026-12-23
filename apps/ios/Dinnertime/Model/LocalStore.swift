@@ -61,17 +61,11 @@ final class LocalStore {
             CREATE TABLE IF NOT EXISTS notes (
                 id TEXT PRIMARY KEY,
                 recipe_id TEXT NOT NULL,
-                author_name TEXT NOT NULL,
+                author_name TEXT NOT NULL DEFAULT '',
                 body TEXT NOT NULL,
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_notes_recipe ON notes(recipe_id, created_at DESC);
-            CREATE TABLE IF NOT EXISTS cook_history (
-                id TEXT PRIMARY KEY,
-                recipe_id TEXT NOT NULL,
-                cooked_at TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS idx_history_recipe ON cook_history(recipe_id, cooked_at DESC);
             CREATE TABLE IF NOT EXISTS pending_ops (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 kind TEXT NOT NULL,
@@ -313,66 +307,34 @@ final class LocalStore {
         sqlite3_step(stmt)
     }
 
-    func loadNotes(for recipeId: String) -> [RecipeNote] {
-        guard let db else { return [] }
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        guard sqlite3_prepare_v2(db, "SELECT id, recipe_id, author_name, body, created_at FROM notes WHERE recipe_id = ? ORDER BY created_at DESC", -1, &stmt, nil) == SQLITE_OK else { return [] }
-        sqlite3_bind_text(stmt, 1, recipeId, -1, SQLITE_TRANSIENT)
-        var out: [RecipeNote] = []
-        while sqlite3_step(stmt) == SQLITE_ROW {
-            out.append(RecipeNote(
-                id: String(cString: sqlite3_column_text(stmt, 0)),
-                recipeId: String(cString: sqlite3_column_text(stmt, 1)),
-                authorName: String(cString: sqlite3_column_text(stmt, 2)),
-                body: String(cString: sqlite3_column_text(stmt, 3)),
-                createdAt: String(cString: sqlite3_column_text(stmt, 4))
-            ))
-        }
-        return out
-    }
-
-    func upsertNote(_ note: RecipeNote) {
-        guard let db else { return }
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO notes (id, recipe_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?)", -1, &stmt, nil)
-        sqlite3_bind_text(stmt, 1, note.id, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 2, note.recipeId, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 3, note.authorName, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 4, note.body, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 5, note.createdAt, -1, SQLITE_TRANSIENT)
-        sqlite3_step(stmt)
-    }
-
-    func deleteNote(id: String) {
-        guard let db else { return }
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_prepare_v2(db, "DELETE FROM notes WHERE id = ?", -1, &stmt, nil)
-        sqlite3_bind_text(stmt, 1, id, -1, SQLITE_TRANSIENT)
-        sqlite3_step(stmt)
-    }
-
-    func recordCook(id: String, recipeId: String, cookedAt: String) {
-        guard let db else { return }
-        var stmt: OpaquePointer?
-        defer { sqlite3_finalize(stmt) }
-        sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO cook_history (id, recipe_id, cooked_at) VALUES (?, ?, ?)", -1, &stmt, nil)
-        sqlite3_bind_text(stmt, 1, id, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 2, recipeId, -1, SQLITE_TRANSIENT)
-        sqlite3_bind_text(stmt, 3, cookedAt, -1, SQLITE_TRANSIENT)
-        sqlite3_step(stmt)
-    }
-
-    func lastCookedAt(for recipeId: String) -> String? {
+    func loadNote(for recipeId: String) -> String? {
         guard let db else { return nil }
         var stmt: OpaquePointer?
         defer { sqlite3_finalize(stmt) }
-        guard sqlite3_prepare_v2(db, "SELECT cooked_at FROM cook_history WHERE recipe_id = ? ORDER BY cooked_at DESC LIMIT 1", -1, &stmt, nil) == SQLITE_OK else { return nil }
+        guard sqlite3_prepare_v2(db, "SELECT body FROM notes WHERE recipe_id = ? ORDER BY created_at DESC LIMIT 1", -1, &stmt, nil) == SQLITE_OK else { return nil }
         sqlite3_bind_text(stmt, 1, recipeId, -1, SQLITE_TRANSIENT)
         guard sqlite3_step(stmt) == SQLITE_ROW, let ptr = sqlite3_column_text(stmt, 0) else { return nil }
         return String(cString: ptr)
+    }
+
+    func setNote(_ body: String?, for recipeId: String, updatedAt: String) {
+        guard let db else { return }
+        var delStmt: OpaquePointer?
+        if sqlite3_prepare_v2(db, "DELETE FROM notes WHERE recipe_id = ?", -1, &delStmt, nil) == SQLITE_OK {
+            sqlite3_bind_text(delStmt, 1, recipeId, -1, SQLITE_TRANSIENT)
+            sqlite3_step(delStmt)
+        }
+        sqlite3_finalize(delStmt)
+
+        guard let body, !body.isEmpty else { return }
+        var insStmt: OpaquePointer?
+        defer { sqlite3_finalize(insStmt) }
+        sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO notes (id, recipe_id, author_name, body, created_at) VALUES (?, ?, '', ?, ?)", -1, &insStmt, nil)
+        sqlite3_bind_text(insStmt, 1, recipeId, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_text(insStmt, 2, recipeId, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_text(insStmt, 3, body, -1, SQLITE_TRANSIENT)
+        sqlite3_bind_text(insStmt, 4, updatedAt, -1, SQLITE_TRANSIENT)
+        sqlite3_step(insStmt)
     }
 
     // MARK: Offline Pending Mutations Queue
@@ -423,6 +385,6 @@ final class LocalStore {
     }
 
     func clearUserData() {
-        exec("DELETE FROM favorites; DELETE FROM ratings; DELETE FROM notes; DELETE FROM cook_history; DELETE FROM pending_ops; DELETE FROM meta WHERE key = 'last_sync_at';")
+        exec("DELETE FROM favorites; DELETE FROM ratings; DELETE FROM notes; DELETE FROM pending_ops; DELETE FROM meta WHERE key = 'last_sync_at';")
     }
 }
